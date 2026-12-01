@@ -3,11 +3,11 @@ import { useLocation } from 'react-router-dom';
 import { API_URL } from '../config.js';
 
 export default function PageTracker() {
-  const location = useLocation();
+  const { pathname } = useLocation();
 
   useEffect(() => {
     // Only track public routes (ignore admin routes)
-    if (location.pathname.startsWith('/admin') || location.pathname.startsWith('/login')) {
+    if (pathname.startsWith('/admin') || pathname.startsWith('/login')) {
       return;
     }
 
@@ -16,9 +16,9 @@ export default function PageTracker() {
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ path: location.pathname }),
+      body: JSON.stringify({ path: pathname }),
     }).catch(err => console.error('Metrics error:', err));
-  }, [location]);
+  }, [pathname]);
 
   return null;
 }

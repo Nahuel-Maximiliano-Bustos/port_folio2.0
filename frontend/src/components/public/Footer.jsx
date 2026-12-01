@@ -4,15 +4,17 @@ import { usePortfolio } from '../../context/PortfolioContext';
 export default function Footer() {
   const { content } = usePortfolio();
   
-  const footerData = content.footer?.data || {
+  const footerData = {
     text: "Diseñado y desarrollado con pasión por Nahuel Maximiliano Bustos.",
-    copyright: "© 2026 Todos los derechos reservados."
+    copyright: "© 2026 Todos los derechos reservados.",
+    ...(content.footer?.data && typeof content.footer.data === 'object' ? content.footer.data : {})
   };
 
-  const heroData = content.hero?.data || {
+  const heroData = {
     github_url: "https://github.com/Nahuel-Maximiliano-Bustos",
-    linkedin_url: "https://www.linkedin.com/in/nahuel-maximiliano-bustos-b5b977288/",
-    email: "programandoconnahu@gmail.com"
+    linkedin_url: "https://www.linkedin.com/in/nahuel-maximiliano-bustos-b5b977288",
+    email: "programandoconnahu@gmail.com",
+    ...(content.hero?.data && typeof content.hero.data === 'object' ? content.hero.data : {})
   };
 
   return (

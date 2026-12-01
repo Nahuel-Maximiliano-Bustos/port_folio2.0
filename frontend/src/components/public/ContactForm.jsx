@@ -34,11 +34,11 @@ export default function ContactForm() {
         setStatus('success');
         setFormData({ full_name: '', email: '', phone: '', subject: '', message: '' });
       } else {
-        const data = await res.json();
+        const data = await res.json().catch(() => ({}));
         setStatus('error');
         setErrorMsg(data.error || 'Ocurrió un error al enviar el mensaje.');
       }
-    } catch (err) {
+    } catch {
       setStatus('error');
       setErrorMsg('Error de conexión con el servidor.');
     }
@@ -84,6 +84,7 @@ export default function ContactForm() {
               <input 
                 type="text" 
                 name="full_name"
+                autoComplete="name"
                 value={formData.full_name}
                 onChange={handleChange}
                 placeholder="Nombre Completo *"
@@ -95,6 +96,7 @@ export default function ContactForm() {
               <input 
                 type="email" 
                 name="email"
+                autoComplete="email"
                 value={formData.email}
                 onChange={handleChange}
                 placeholder="Correo Electrónico *"
@@ -106,8 +108,9 @@ export default function ContactForm() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
               <input 
-                type="text" 
+                type="tel" 
                 name="phone"
+                autoComplete="tel"
                 value={formData.phone}
                 onChange={handleChange}
                 placeholder="Teléfono / WhatsApp"

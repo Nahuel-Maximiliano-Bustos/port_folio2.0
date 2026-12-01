@@ -1,33 +1,44 @@
-import { useState, useEffect } from 'react';
-import { Bell, BellOff, Clock, Save } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, BellOff, Clock, Save, CheckCircle, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { API_URL } from '../../config.js';
 
+const urlBase64ToUint8Array = (base64String) => {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+};
+
 export default function Settings() {
+  const navigate = useNavigate();
   const [isPushEnabled, setIsPushEnabled] = useState(false);
   const [quietHoursStart, setQuietHoursStart] = useState('23:00');
   const [quietHoursEnd, setQuietHoursEnd] = useState('08:00');
+  const [pushStatus, setPushStatus] = useState({ type: '', message: '' });
+  const [hoursStatus, setHoursStatus] = useState({ type: '', message: '' });
 
-  useEffect(() => {
-    // Check push subscription status
-    if ('serviceWorker' in navigator && 'PushManager' in window) {
-      navigator.serviceWorker.ready.then(registration => {
-        registration.pushManager.getSubscription().then(subscription => {
-          setIsPushEnabled(subscription !== null);
-        });
-      });
+  const handleUnauthorized = useCallback((res) => {
+    if (res.status === 401) {
+      localStorage.removeItem('token');
+      navigate('/login', { replace: true });
+      return true;
     }
+    return false;
+  }, [navigate]);
 
-    // Load quiet hours from backend
-    fetchSettings();
-  }, []);
-
-  const fetchSettings = async () => {
+  const fetchSettings = useCallback(async () => {
     const token = localStorage.getItem('token');
     try {
       const res = await fetch(`${API_URL}/api/settings`, {
         headers: { Authorization: `Bearer ${token}` }
       });
+      if (handleUnauthorized(res)) return;
       if (res.ok) {
         const data = await res.json();
         if (data.quiet_hours_start) setQuietHoursStart(data.quiet_hours_start);
@@ -36,82 +47,119 @@ export default function Settings() {
     } catch (err) {
       console.error('Error fetching settings', err);
     }
-  };
+  }, [handleUnauthorized]);
+
+  useEffect(() => {
+    // Check push subscription status
+    if ('serviceWorker' in navigator && 'PushManager' in window) {
+      navigator.serviceWorker.ready
+        .then(registration => registration.pushManager.getSubscription())
+        .then(subscription => setIsPushEnabled(subscription !== null))
+        .catch(() => {});
+    }
+
+    fetchSettings();
+  }, [fetchSettings]);
 
   const saveSettings = async () => {
+    setHoursStatus({ type: '', message: '' });
     const token = localStorage.getItem('token');
     try {
-      await fetch(`${API_URL}/api/settings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ key: 'quiet_hours_start', value: quietHoursStart })
-      });
-      await fetch(`${API_URL}/api/settings`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ key: 'quiet_hours_end', value: quietHoursEnd })
-      });
-      alert('Configuración guardada correctamente.');
+      const [resStart, resEnd] = await Promise.all([
+        fetch(`${API_URL}/api/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ key: 'quiet_hours_start', value: quietHoursStart })
+        }),
+        fetch(`${API_URL}/api/settings`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ key: 'quiet_hours_end', value: quietHoursEnd })
+        })
+      ]);
+
+      if (handleUnauthorized(resStart) || handleUnauthorized(resEnd)) return;
+
+      if (resStart.ok && resEnd.ok) {
+        setHoursStatus({ type: 'success', message: 'Horarios guardados correctamente.' });
+      } else {
+        setHoursStatus({ type: 'error', message: 'No se pudieron guardar los horarios.' });
+      }
     } catch (err) {
       console.error('Error saving settings', err);
+      setHoursStatus({ type: 'error', message: 'Error de conexión al guardar.' });
     }
-  };
-
-  const urlBase64ToUint8Array = (base64String) => {
-    const padding = '='.repeat((4 - base64String.length % 4) % 4);
-    const base64 = (base64String + padding).replace(/\-/g, '+').replace(/_/g, '/');
-    const rawData = window.atob(base64);
-    const outputArray = new Uint8Array(rawData.length);
-    for (let i = 0; i < rawData.length; ++i) {
-      outputArray[i] = rawData.charCodeAt(i);
-    }
-    return outputArray;
   };
 
   const togglePushNotifications = async () => {
+    setPushStatus({ type: '', message: '' });
+
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-      alert('Las notificaciones Push no están soportadas en este navegador.');
+      setPushStatus({ type: 'error', message: 'Las notificaciones Push no están soportadas en este navegador.' });
       return;
     }
 
+    const token = localStorage.getItem('token');
+
     try {
       const registration = await navigator.serviceWorker.ready;
-      
+
       if (isPushEnabled) {
-        // Unsubscribe
         const subscription = await registration.pushManager.getSubscription();
         if (subscription) {
+          const endpoint = subscription.endpoint;
           await subscription.unsubscribe();
-          // Optionally, call backend to remove subscription
+          await fetch(`${API_URL}/api/push/unsubscribe`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ endpoint })
+          }).catch(() => {});
         }
         setIsPushEnabled(false);
+        setPushStatus({ type: 'success', message: 'Notificaciones desactivadas.' });
       } else {
-        // Subscribe
-        const token = localStorage.getItem('token');
         const vapidRes = await fetch(`${API_URL}/api/push/vapidPublicKey`, {
           headers: { Authorization: `Bearer ${token}` }
         });
-        const { publicKey } = await vapidRes.json();
-        
-        const convertedVapidKey = urlBase64ToUint8Array(publicKey);
+        if (handleUnauthorized(vapidRes)) return;
 
+        const vapidData = await vapidRes.json().catch(() => ({}));
+        if (!vapidRes.ok || !vapidData.publicKey) {
+          setPushStatus({
+            type: 'error',
+            message: vapidData.error || 'El servidor no tiene configuradas las claves VAPID para Push.'
+          });
+          return;
+        }
+
+        const convertedVapidKey = urlBase64ToUint8Array(vapidData.publicKey);
         const subscription = await registration.pushManager.subscribe({
           userVisibleOnly: true,
           applicationServerKey: convertedVapidKey
         });
 
-        // Send to backend
-        await fetch(`${API_URL}/api/push/subscribe`, {
+        const subRes = await fetch(`${API_URL}/api/push/subscribe`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify(subscription)
         });
+        if (handleUnauthorized(subRes)) return;
+
+        if (!subRes.ok) {
+          await subscription.unsubscribe().catch(() => {});
+          setPushStatus({ type: 'error', message: 'Error al registrar la suscripción en el servidor.' });
+          return;
+        }
 
         setIsPushEnabled(true);
+        setPushStatus({ type: 'success', message: 'Notificaciones Push activadas correctamente.' });
       }
     } catch (error) {
       console.error('Error toggling push notifications:', error);
-      alert('Error al configurar notificaciones Push. Permite las notificaciones en tu navegador.');
+      setPushStatus({
+        type: 'error',
+        message: 'Error al configurar notificaciones Push. Verifica los permisos del navegador.'
+      });
     }
   };
 
@@ -137,9 +185,20 @@ export default function Settings() {
             </div>
           </div>
 
-          <p className="text-sm text-gray-300 mb-8 leading-relaxed">
+          <p className="text-sm text-gray-300 mb-6 leading-relaxed">
             Las notificaciones Push permiten que tu PC/Mac te avise instantáneamente cuando recibes un nuevo Lead, incluso si el panel de control está cerrado.
           </p>
+
+          {pushStatus.message && (
+            <div className={`mb-4 p-3 rounded-lg text-xs flex items-center gap-2 border ${
+              pushStatus.type === 'error'
+                ? 'bg-red-500/10 border-red-500/30 text-red-400'
+                : 'bg-green-500/10 border-green-500/30 text-green-400'
+            }`}>
+              {pushStatus.type === 'error' ? <AlertCircle size={16} className="shrink-0" /> : <CheckCircle size={16} className="shrink-0" />}
+              <span>{pushStatus.message}</span>
+            </div>
+          )}
 
           <button 
             onClick={togglePushNotifications}
@@ -184,6 +243,17 @@ export default function Settings() {
                 className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-2 text-white outline-none focus:border-neon-purple transition-colors"
               />
             </div>
+
+            {hoursStatus.message && (
+              <div className={`p-3 rounded-lg text-xs flex items-center gap-2 border ${
+                hoursStatus.type === 'error'
+                  ? 'bg-red-500/10 border-red-500/30 text-red-400'
+                  : 'bg-green-500/10 border-green-500/30 text-green-400'
+              }`}>
+                {hoursStatus.type === 'error' ? <AlertCircle size={16} className="shrink-0" /> : <CheckCircle size={16} className="shrink-0" />}
+                <span>{hoursStatus.message}</span>
+              </div>
+            )}
 
             <button 
               onClick={saveSettings}

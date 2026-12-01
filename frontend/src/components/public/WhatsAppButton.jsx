@@ -1,11 +1,15 @@
 import { motion } from 'framer-motion';
 import { MessageCircle } from 'lucide-react';
+import { usePortfolio } from '../../context/PortfolioContext';
 
 export default function WhatsAppButton() {
-  const phoneNumber = '+5491123456789'; // Replace with actual number
+  const { content } = usePortfolio();
+  const rawPhone = content.contact?.data?.contact_info?.phone || '+54 9 351 340-0356';
+  const digitsOnly = String(rawPhone).replace(/\D/g, '');
+  if (!digitsOnly) return null;
+
   const message = 'Hola Nahuel, me gustaría conversar sobre un proyecto.';
-  
-  const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+  const whatsappUrl = `https://wa.me/${digitsOnly}?text=${encodeURIComponent(message)}`;
 
   return (
     <div className="fixed bottom-8 right-8 z-50 flex items-center gap-4">

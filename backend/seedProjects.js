@@ -1,7 +1,10 @@
 import { createClient } from '@libsql/client';
+import dotenv from 'dotenv';
+dotenv.config();
 
 const db = createClient({
-    url: 'file:./local.db'
+    url: process.env.TURSO_DATABASE_URL || 'file:./local.db',
+    authToken: process.env.TURSO_AUTH_TOKEN
 });
 
 const projects = [

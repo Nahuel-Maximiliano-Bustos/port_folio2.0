@@ -1,15 +1,22 @@
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
+import { z } from 'zod';
 import { db } from '../db/client.js';
+import { getJwtSecret } from '../middlewares/auth.middleware.js';
+
+const loginSchema = z.object({
+    email: z.string().trim().email('Invalid email format'),
+    password: z.string().min(1, 'Password is required'),
+});
 
 export const login = async (req, res) => {
     try {
-        const { email, password } = req.body;
-        
-        // Basic validation
-        if (!email || !password) {
+        const parsed = loginSchema.safeParse(req.body || {});
+        if (!parsed.success) {
             return res.status(400).json({ error: 'Email and password are required' });
         }
+
+        const { email, password } = parsed.data;
 
         const result = await db.execute({
             sql: 'SELECT * FROM admin_users WHERE email = ?',
@@ -28,8 +35,8 @@ export const login = async (req, res) => {
         }
 
         const token = jwt.sign(
-            { id: user.id, email: user.email }, 
-            process.env.JWT_SECRET || 'supersecretjwtkey_change_in_production',
+            { id: user.id, email: user.email },
+            getJwtSecret(),
             { expiresIn: '24h' }
         );
 

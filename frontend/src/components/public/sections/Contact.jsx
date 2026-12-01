@@ -1,15 +1,17 @@
 import { motion } from 'framer-motion';
-import { Terminal, Send, Code, Database, Globe } from 'lucide-react';
+import { Terminal, Code, Database, Globe, Mail, Phone, MapPin, CheckCircle2 } from 'lucide-react';
 import ContactForm from '../ContactForm';
 import { usePortfolio } from '../../../context/PortfolioContext';
 
 export default function Contact() {
   const { content } = usePortfolio();
-  
-  const contactData = content.contact?.data || {
-    title: "INICIAR",
-    title_highlight: "PROYECTO",
-    description: "Cargando..."
+
+  const rawContact = content.contact?.data && typeof content.contact.data === 'object' ? content.contact.data : {};
+  const contactData = {
+    title: rawContact.title || "INICIAR",
+    title_highlight: rawContact.title_highlight || "PROYECTO",
+    description: rawContact.description || "¿Tienes una idea en mente? Construyamos juntos el próximo gran producto digital.",
+    contact_info: rawContact.contact_info && typeof rawContact.contact_info === 'object' ? rawContact.contact_info : null,
   };
 
   return (
@@ -73,8 +75,36 @@ export default function Contact() {
             initial={{ opacity: 0, x: 50 }}
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
-            className="space-y-8"
+            className="space-y-6"
           >
+            {contactData.contact_info && (
+              <div className="glass p-6 rounded-2xl border border-white/10 space-y-3 text-sm">
+                {contactData.contact_info.availability && (
+                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-neon-green/10 border border-neon-green/30 text-neon-green text-xs font-semibold mb-1">
+                    <CheckCircle2 size={14} /> {contactData.contact_info.availability}
+                  </div>
+                )}
+                {contactData.contact_info.email && (
+                  <a href={`mailto:${contactData.contact_info.email}`} className="flex items-center gap-3 text-gray-300 hover:text-neon-blue transition-colors">
+                    <Mail size={16} className="text-neon-blue shrink-0" />
+                    <span>{contactData.contact_info.email}</span>
+                  </a>
+                )}
+                {contactData.contact_info.phone && (
+                  <div className="flex items-center gap-3 text-gray-300">
+                    <Phone size={16} className="text-neon-purple shrink-0" />
+                    <span>{contactData.contact_info.phone}</span>
+                  </div>
+                )}
+                {contactData.contact_info.location && (
+                  <div className="flex items-center gap-3 text-gray-300">
+                    <MapPin size={16} className="text-neon-green shrink-0" />
+                    <span>{contactData.contact_info.location}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div className="glass p-8 rounded-2xl border border-white/10 relative overflow-hidden group hover:border-neon-blue/50 transition-colors">
               <div className="absolute top-0 right-0 w-32 h-32 bg-neon-blue/10 rounded-full blur-[50px]"></div>
               <Code className="text-neon-blue mb-4" size={32} />

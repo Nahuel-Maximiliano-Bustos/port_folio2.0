@@ -1,38 +1,66 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Users, Activity } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { API_URL } from '../../config.js';
 
+const formatLocalDate = (isoDate) => {
+  if (typeof isoDate !== 'string') return '';
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return isoDate;
+  const [year, month, day] = parts;
+  return new Date(year, month - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+};
+
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [metrics, setMetrics] = useState({ history: [], totalVisits: 0 });
+  const [siteStatus, setSiteStatus] = useState('checking'); // checking | online | offline
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const fetchMetrics = async () => {
+    let active = true;
+    const fetchDashboardData = async () => {
       const token = localStorage.getItem('token');
       try {
-        const res = await fetch(`${API_URL}/api/metrics`, {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (res.ok) {
-          const data = await res.json();
-          // Format date for chart
+        const [metricsRes, healthRes] = await Promise.all([
+          fetch(`${API_URL}/api/metrics`, {
+            headers: { Authorization: `Bearer ${token}` }
+          }),
+          fetch(`${API_URL}/api/health`).catch(() => null)
+        ]);
+
+        if (!active) return;
+
+        if (metricsRes.status === 401) {
+          localStorage.removeItem('token');
+          navigate('/login', { replace: true });
+          return;
+        }
+
+        if (metricsRes.ok) {
+          const data = await metricsRes.json();
           const formattedHistory = data.history.map(item => ({
-            name: new Date(item.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
+            name: formatLocalDate(item.date),
             Visitas: item.visits
           })).reverse();
-          
+
           setMetrics({ history: formattedHistory, totalVisits: data.totalVisits });
         }
+
+        setSiteStatus(healthRes && healthRes.ok ? 'online' : 'offline');
       } catch (err) {
         console.error('Error fetching metrics:', err);
+        if (active) setSiteStatus('offline');
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
     };
-    fetchMetrics();
-  }, []);
+
+    fetchDashboardData();
+    return () => { active = false; };
+  }, [navigate]);
 
   return (
     <div className="space-y-8 relative max-w-6xl mx-auto">
@@ -68,9 +96,19 @@ export default function Dashboard() {
           </div>
           <div>
             <div className="text-sm text-gray-400 font-semibold tracking-widest uppercase mb-1">Estado del Sitio</div>
-            <div className="text-2xl font-black text-green-400 flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-green-400 animate-pulse"></span> Online
-            </div>
+            {siteStatus === 'online' ? (
+              <div className="text-2xl font-black text-green-400 flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-green-400 animate-pulse"></span> Online
+              </div>
+            ) : siteStatus === 'offline' ? (
+              <div className="text-2xl font-black text-red-400 flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-red-400"></span> Offline
+              </div>
+            ) : (
+              <div className="text-2xl font-black text-gray-400 flex items-center gap-2">
+                <span className="w-3 h-3 rounded-full bg-gray-400 animate-pulse"></span> Verificando...
+              </div>
+            )}
           </div>
         </motion.div>
       </div>

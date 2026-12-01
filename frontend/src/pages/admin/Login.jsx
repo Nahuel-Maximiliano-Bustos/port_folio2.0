@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Terminal, Lock } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { API_URL } from '../../config.js';
 
@@ -8,29 +8,49 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const navigate = useNavigate();
+
+  // Redirect to admin if already authenticated
+  useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    let active = true;
+    fetch(`${API_URL}/api/auth/session`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+      .then((res) => {
+        if (active && res.ok) navigate('/admin', { replace: true });
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [navigate]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
-    
+    setIsSubmitting(true);
+
     try {
       const res = await fetch(`${API_URL}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password })
       });
-      
-      const data = await res.json();
-      
-      if (res.ok) {
+
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data.token) {
         localStorage.setItem('token', data.token);
-        navigate('/admin');
+        navigate('/admin', { replace: true });
       } else {
         setError(data.error || 'Credenciales inválidas');
       }
-    } catch (err) {
+    } catch {
       setError('Error de conexión al servidor');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -57,30 +77,39 @@ export default function Login() {
           {error && <div className="p-3 bg-red-500/10 border border-red-500/30 text-red-400 rounded text-sm text-center">{error}</div>}
           
           <div>
-            <label className="block text-xs uppercase tracking-widest text-gray-400 mb-2">Email</label>
+            <label htmlFor="admin-email" className="block text-xs uppercase tracking-widest text-gray-400 mb-2">Email</label>
             <input 
-              type="email" 
+              id="admin-email"
+              name="email"
+              type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-neon-purple text-white transition-colors"
               required
+              disabled={isSubmitting}
             />
           </div>
           <div>
-            <label className="block text-xs uppercase tracking-widest text-gray-400 mb-2">Contraseña</label>
+            <label htmlFor="admin-password" className="block text-xs uppercase tracking-widest text-gray-400 mb-2">Contraseña</label>
             <input 
-              type="password" 
+              id="admin-password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full bg-black/50 border border-white/10 rounded-lg px-4 py-3 focus:outline-none focus:border-neon-purple text-white transition-colors"
               required
+              disabled={isSubmitting}
             />
           </div>
           <button 
             type="submit"
-            className="w-full py-3 rounded-lg bg-neon-purple text-white font-bold tracking-widest hover:bg-opacity-80 hover:shadow-[0_0_15px_rgba(188,19,254,0.4)] transition-all duration-300"
+            disabled={isSubmitting}
+            className="w-full py-3 rounded-lg bg-neon-purple text-white font-bold tracking-widest hover:bg-opacity-80 hover:shadow-[0_0_15px_rgba(188,19,254,0.4)] transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            INICIAR SESIÓN
+            {isSubmitting ? 'VERIFICANDO...' : 'INICIAR SESIÓN'}
           </button>
         </form>
       </motion.div>

@@ -2,13 +2,14 @@ import { db } from '../db/client.js';
 
 export const trackVisit = async (req, res) => {
     try {
-        const { path } = req.body;
+        const { path } = req.body || {};
+        const safePath = typeof path === 'string' && path.trim() ? path.trim().slice(0, 255) : '/';
         const user_agent = req.headers['user-agent'] || 'unknown';
         const ip_address = req.ip || req.headers['x-forwarded-for'] || 'unknown';
 
         await db.execute({
             sql: `INSERT INTO page_views (path, user_agent, ip_address) VALUES (?, ?, ?)`,
-            args: [path || '/', user_agent, ip_address]
+            args: [safePath, user_agent, ip_address]
         });
 
         res.status(200).json({ success: true });

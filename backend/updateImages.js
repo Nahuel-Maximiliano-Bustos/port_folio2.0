@@ -1,10 +1,13 @@
 import { createClient } from '@libsql/client';
-import fs from 'fs';
+import dotenv from 'dotenv';
 
-const dbUrl = 'file:./local.db';
+dotenv.config();
+
+const dbUrl = process.env.TURSO_DATABASE_URL || 'file:./local.db';
 
 const db = createClient({
-    url: dbUrl
+    url: dbUrl,
+    authToken: process.env.TURSO_AUTH_TOKEN
 });
 
 async function updateImages() {

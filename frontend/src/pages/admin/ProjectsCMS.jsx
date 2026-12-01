@@ -1,29 +1,37 @@
-import { useEffect, useState } from 'react';
-import { Plus, Edit2, Trash2, Save, X, ToggleLeft, ToggleRight, Eye, EyeOff } from 'lucide-react';
+import { useEffect, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, Edit2, Trash2, Save, ToggleLeft, ToggleRight, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { API_URL } from '../../config.js';
 
+const SUPPORTED_SECTIONS = {
+  hero: 'Hero',
+  about: 'Sobre Mí',
+  education: 'Formación',
+  tech_stack: 'Tech Stack',
+  projects: 'Proyectos',
+  contact: 'Contacto',
+  footer: 'Footer',
+};
+
 export default function ProjectsCMS() {
+  const navigate = useNavigate();
   const [projects, setProjects] = useState([]);
   const [sections, setSections] = useState({});
   const [isEditing, setIsEditing] = useState(null);
   const [editForm, setEditForm] = useState({});
   const [isCreating, setIsCreating] = useState(false);
 
-  const handleFetchError = (res) => {
+  const handleFetchError = useCallback((res) => {
     if (res.status === 401) {
       localStorage.removeItem('token');
-      window.location.href = '/login';
-      return true; // handled
+      navigate('/login', { replace: true });
+      return true;
     }
     return false;
-  };
+  }, [navigate]);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     const token = localStorage.getItem('token');
     try {
       const [projRes, secRes] = await Promise.all([
@@ -36,20 +44,16 @@ export default function ProjectsCMS() {
     } catch (err) {
       console.error('Error fetching CMS data', err);
     }
-  };
+  }, [handleFetchError]);
 
-  const handleAddSection = () => {
-    const sectionName = prompt('Nombre de la nueva sección (ej: contact, footer, skills):');
-    if (sectionName && sectionName.trim() !== '') {
-      const key = sectionName.trim().toLowerCase().replace(/\s+/g, '_');
-      handleToggleSection(key, true); // Create it by toggling to true
-    }
-  };
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
   const handleToggleSection = async (sectionKey, forceActive = undefined) => {
-    const current = sections[sectionKey] !== false; // Defaults to true if undefined
+    const current = sections[sectionKey] !== false;
     const newState = forceActive !== undefined ? forceActive : !current;
-    
+
     const token = localStorage.getItem('token');
     try {
       const res = await fetch(`${API_URL}/api/cms/sections/toggle`, {
@@ -77,8 +81,8 @@ export default function ProjectsCMS() {
 
     const token = localStorage.getItem('token');
     const method = isCreating ? 'POST' : 'PUT';
-    const url = isCreating ? `${API_URL}/api/cms/projects` : `http://localhost:3001/api/cms/projects/${isEditing}`;
-    
+    const url = isCreating ? `${API_URL}/api/cms/projects` : `${API_URL}/api/cms/projects/${isEditing}`;
+
     try {
       const res = await fetch(url, {
         method,
@@ -102,10 +106,10 @@ export default function ProjectsCMS() {
   };
 
   const handleDeleteProject = async (id) => {
-    if (!confirm('¿Seguro que quieres eliminar este proyecto?')) return;
+    if (!window.confirm('¿Seguro que quieres eliminar este proyecto?')) return;
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`http://localhost:3001/api/cms/projects/${id}`, {
+      const res = await fetch(`${API_URL}/api/cms/projects/${id}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -122,15 +126,16 @@ export default function ProjectsCMS() {
 
   const handleToggleProjectVisibility = async (project) => {
     const token = localStorage.getItem('token');
+    const nextActive = project.is_active === 0 ? 1 : 0;
     try {
-      const res = await fetch(`http://localhost:3001/api/cms/projects/${project.id}`, {
+      const res = await fetch(`${API_URL}/api/cms/projects/${project.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ is_active: project.is_active === 0 ? 1 : 0 })
+        body: JSON.stringify({ is_active: nextActive })
       });
       if (handleFetchError(res)) return;
       if (res.ok) {
-        setProjects(prev => prev.map(p => p.id === project.id ? { ...p, is_active: project.is_active === 0 ? 1 : 0 } : p));
+        setProjects(prev => prev.map(p => p.id === project.id ? { ...p, is_active: nextActive } : p));
       } else {
         alert('Error al cambiar visibilidad');
       }
@@ -145,6 +150,16 @@ export default function ProjectsCMS() {
     setIsCreating(false);
   };
 
+  const allSectionEntries = Object.entries({
+    ...SUPPORTED_SECTIONS,
+    ...Object.keys(sections).reduce((acc, key) => {
+      if (!SUPPORTED_SECTIONS[key]) {
+        acc[key] = key.charAt(0).toUpperCase() + key.slice(1);
+      }
+      return acc;
+    }, {})
+  });
+
   return (
     <div className="max-w-6xl mx-auto space-y-12 pb-24">
       {/* SECTIONS CONTROL */}
@@ -154,32 +169,16 @@ export default function ProjectsCMS() {
             <h2 className="text-2xl font-bold tracking-wider">GESTIÓN DE <span className="text-neon-blue">SECCIONES</span></h2>
             <p className="text-gray-400 mt-1">Activa o desactiva las secciones públicas de tu portfolio en tiempo real.</p>
           </div>
-          <button 
-            onClick={handleAddSection}
-            className="flex items-center gap-2 px-4 py-2 bg-neon-purple/20 text-neon-purple rounded-lg hover:bg-neon-purple/30 transition-colors border border-neon-purple/30"
-          >
-            <Plus size={20} /> Nueva Sección
-          </button>
         </header>
         
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-          {Object.entries({
-            hero: 'Hero',
-            about: 'About',
-            education: 'Education',
-            projects: 'Projects',
-            ...Object.keys(sections).reduce((acc, key) => {
-              if (!['hero', 'about', 'education', 'projects'].includes(key)) {
-                acc[key] = key.charAt(0).toUpperCase() + key.slice(1);
-              }
-              return acc;
-            }, {})
-          }).map(([id, label]) => (
+          {allSectionEntries.map(([id, label]) => (
             <div key={id} className="glass p-4 rounded-xl border border-white/10 flex items-center justify-between">
               <span className="font-semibold text-gray-200">{label}</span>
               <button 
                 onClick={() => handleToggleSection(id)}
                 className={`transition-colors ${sections[id] !== false ? 'text-green-400' : 'text-red-400'}`}
+                title={sections[id] !== false ? `Ocultar ${label}` : `Mostrar ${label}`}
               >
                 {sections[id] !== false ? <ToggleRight size={32} /> : <ToggleLeft size={32} />}
               </button>

@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Inbox, FolderKanban, Settings, LogOut, PanelLeftClose, PanelLeftOpen, Eye, FileText, Bell, X } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { LayoutDashboard, Inbox, FolderKanban, Settings, LogOut, PanelLeftClose, PanelLeftOpen, Eye, FileText, Bell, X, Loader2 } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
 import { API_URL } from '../config.js';
@@ -9,31 +9,86 @@ export default function AdminLayout() {
   const navigate = useNavigate();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [toasts, setToasts] = useState([]);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [socket, setSocket] = useState(null);
+  const toastTimersRef = useRef(new Set());
 
+  // Verify admin session before rendering admin UI
   useEffect(() => {
-    const socket = io(API_URL || '/');
-    
-    socket.on('new_lead', (lead) => {
-      const newToast = { 
-        id: Date.now(), 
-        title: 'Nuevo Mensaje Recibido', 
-        message: `${lead.full_name} te ha contactado.` 
+    let active = true;
+    const token = localStorage.getItem('token');
+
+    if (!token) {
+      navigate('/login', { replace: true });
+      return () => { active = false; };
+    }
+
+    const verifySession = async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/auth/session`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!active) return;
+        if (res.ok) {
+          setIsAuthenticated(true);
+        } else {
+          localStorage.removeItem('token');
+          navigate('/login', { replace: true });
+        }
+      } catch {
+        if (!active) return;
+        localStorage.removeItem('token');
+        navigate('/login', { replace: true });
+      } finally {
+        if (active) setIsCheckingAuth(false);
+      }
+    };
+
+    verifySession();
+    return () => { active = false; };
+  }, [navigate]);
+
+  // Connect authenticated Socket.IO once session is verified
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const token = localStorage.getItem('token');
+    if (!token) return;
+
+    const timers = toastTimersRef.current;
+    const socketInstance = io(API_URL || '/', {
+      auth: { token }
+    });
+    setSocket(socketInstance);
+
+    socketInstance.on('new_lead', (lead) => {
+      const id = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const newToast = {
+        id,
+        title: 'Nuevo Mensaje Recibido',
+        message: `${lead.full_name} te ha contactado.`
       };
-      
+
       setToasts(prev => [...prev, newToast]);
-      
-      // Auto dismiss after 5 seconds
-      setTimeout(() => {
-        setToasts(prev => prev.filter(t => t.id !== newToast.id));
+
+      const timer = setTimeout(() => {
+        setToasts(prev => prev.filter(t => t.id !== id));
+        timers.delete(timer);
       }, 5000);
+      timers.add(timer);
     });
 
-    return () => socket.disconnect();
-  }, []);
+    return () => {
+      socketInstance.disconnect();
+      setSocket(null);
+      timers.forEach(timer => clearTimeout(timer));
+      timers.clear();
+    };
+  }, [isAuthenticated]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    navigate('/login');
+    navigate('/login', { replace: true });
   };
 
   const removeToast = (id) => {
@@ -47,6 +102,17 @@ export default function AdminLayout() {
     { to: "/admin/content", icon: FileText, label: "Editor Contenido" },
     { to: "/admin/settings", icon: Settings, label: "Configuración" }
   ];
+
+  if (isCheckingAuth || !isAuthenticated) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-dark-bg text-white font-sans">
+        <div className="flex items-center gap-3 text-neon-blue">
+          <Loader2 size={24} className="animate-spin" />
+          <span className="tracking-wider text-sm uppercase">Verificando sesión...</span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="flex h-screen bg-dark-bg text-white overflow-hidden font-sans relative">
@@ -112,6 +178,7 @@ export default function AdminLayout() {
           <a 
             href="/" 
             target="_blank"
+            rel="noopener noreferrer"
             className="flex items-center gap-4 px-4 py-3 text-gray-400 hover:bg-white/5 hover:text-white rounded-lg transition-colors"
             title={isCollapsed ? "Ver Sitio" : undefined}
           >
@@ -132,7 +199,7 @@ export default function AdminLayout() {
       {/* Main Content Area */}
       <main className="flex-1 flex flex-col h-screen overflow-hidden bg-black/40 relative z-0">
         <div className="flex-1 overflow-y-auto p-8 custom-scrollbar relative">
-          <Outlet />
+          <Outlet context={{ socket }} />
         </div>
       </main>
     </div>

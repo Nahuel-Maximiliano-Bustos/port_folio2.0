@@ -127,7 +127,7 @@ const defaultContent = [
             description: "¿Tienes una idea en mente? Construyamos juntos el próximo gran producto digital.",
             contact_info: {
                 email: "programandoconnahu@gmail.com",
-                phone: "+54 9 11 1234-5678",
+                phone: "+54 9 351 340-0356",
                 location: "Buenos Aires, Argentina (Remoto Global)",
                 availability: "Disponible para nuevos proyectos"
             }

@@ -1,60 +1,62 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Save, AlertCircle, CheckCircle, Code } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { API_URL } from '../../config.js';
 
+const BASE_TABS = [
+  { id: 'hero', label: 'Hero' },
+  { id: 'about', label: 'Sobre Mí' },
+  { id: 'education', label: 'Formación' },
+  { id: 'tech_stack', label: 'Tech Stack' },
+  { id: 'projects', label: 'Encabezado Proyectos' },
+  { id: 'contact', label: 'Contacto' },
+  { id: 'footer', label: 'Footer' },
+];
+
 export default function ContentEditor() {
+  const navigate = useNavigate();
   const [content, setContent] = useState({});
   const [activeTab, setActiveTab] = useState('hero');
-  const [jsonInput, setJsonInput] = useState('');
+  const [jsonInput, setJsonInput] = useState('{\n  \n}');
   const [status, setStatus] = useState({ type: '', message: '' });
+  const [tabs, setTabs] = useState(BASE_TABS);
 
-  const baseTabs = [
-    { id: 'hero', label: 'Hero' },
-    { id: 'about', label: 'Sobre Mí' },
-    { id: 'education', label: 'Formación' },
-    { id: 'tech_stack', label: 'Tech Stack' },
-    { id: 'contact', label: 'Contacto' },
-    { id: 'footer', label: 'Footer' },
-  ];
-
-  const [tabs, setTabs] = useState(baseTabs);
-
-  useEffect(() => {
-    fetchContent();
-  }, []);
-
-  useEffect(() => {
-    if (content[activeTab]) {
-      setJsonInput(JSON.stringify(content[activeTab].data, null, 2));
-      setStatus({ type: '', message: '' });
-    } else {
-      setJsonInput('{\n  \n}');
-    }
-  }, [activeTab, content]);
-
-  const fetchContent = async () => {
+  const fetchContent = useCallback(async () => {
     try {
       const res = await fetch(`${API_URL}/api/cms/content/public`);
       if (res.ok) {
         const data = await res.json();
         setContent(data);
-        
-        // Dynamically add any missing tabs from the database
-        const newTabs = [...baseTabs];
+
+        const newTabs = [...BASE_TABS];
         Object.keys(data).forEach(key => {
-          if (!newTabs.find(t => t.id === key) && key !== 'projects') {
+          if (!newTabs.find(t => t.id === key)) {
             newTabs.push({ id: key, label: key.charAt(0).toUpperCase() + key.slice(1) });
           }
         });
         setTabs(newTabs);
 
-        if (data[activeTab]) {
-          setJsonInput(JSON.stringify(data[activeTab].data, null, 2));
+        if (data.hero?.data) {
+          setJsonInput(JSON.stringify(data.hero.data, null, 2));
         }
       }
     } catch (err) {
       console.error('Error fetching content:', err);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchContent();
+  }, [fetchContent]);
+
+  const handleSelectTab = (tabId) => {
+    setActiveTab(tabId);
+    setStatus({ type: '', message: '' });
+    if (content[tabId]?.data) {
+      setJsonInput(JSON.stringify(content[tabId].data, null, 2));
+    } else {
+      setJsonInput('{\n  \n}');
     }
   };
 
@@ -62,31 +64,38 @@ export default function ContentEditor() {
     let parsedData;
     try {
       parsedData = JSON.parse(jsonInput);
-    } catch (e) {
+    } catch {
       setStatus({ type: 'error', message: 'JSON Inválido. Por favor revisa la sintaxis.' });
       return;
     }
 
     const token = localStorage.getItem('token');
     try {
-      const res = await fetch(`http://localhost:3001/api/cms/content/${activeTab}`, {
+      const res = await fetch(`${API_URL}/api/cms/content/${activeTab}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ content_json: parsedData })
       });
-      
+
+      if (res.status === 401) {
+        localStorage.removeItem('token');
+        navigate('/login', { replace: true });
+        return;
+      }
+
       if (res.ok) {
         setStatus({ type: 'success', message: 'Contenido guardado correctamente.' });
-        // Update local state so switching tabs doesn't revert
         setContent(prev => ({
           ...prev,
           [activeTab]: {
             ...prev[activeTab],
+            is_active: prev[activeTab]?.is_active ?? true,
             data: parsedData
           }
         }));
       } else {
-        setStatus({ type: 'error', message: 'Error al guardar en el servidor.' });
+        const errData = await res.json().catch(() => ({}));
+        setStatus({ type: 'error', message: errData.error || 'Error al guardar en el servidor.' });
       }
     } catch (err) {
       console.error('Error saving content:', err);
@@ -99,7 +108,7 @@ export default function ContentEditor() {
       const parsed = JSON.parse(jsonInput);
       setJsonInput(JSON.stringify(parsed, null, 2));
       setStatus({ type: '', message: '' });
-    } catch (e) {
+    } catch {
       setStatus({ type: 'error', message: 'No se puede formatear: JSON Inválido.' });
     }
   };
@@ -117,7 +126,7 @@ export default function ContentEditor() {
           {tabs.map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => handleSelectTab(tab.id)}
               className={`w-full text-left px-5 py-4 rounded-xl font-bold transition-all ${
                 activeTab === tab.id 
                   ? 'bg-neon-blue/20 text-neon-blue border border-neon-blue/50 shadow-[0_0_15px_rgba(0,243,255,0.2)]' 

@@ -14,15 +14,22 @@ export default function Home() {
     return <div className="min-h-screen flex items-center justify-center bg-dark-bg text-neon-blue">Cargando...</div>;
   }
   
-  const heroData = content.hero?.data || {
+  const defaultHero = {
     title_prefix: "Nahuel Maximiliano",
     title_highlight: "Bustos",
     subtitle: "Construyo arquitecturas robustas y experiencias digitales que generan impacto real. Mi enfoque combina excelencia técnica, visión estratégica de negocio y resolución de problemas complejos.",
     tag: "SOFTWARE & PRODUCT ENGINEERING",
     github_url: "https://github.com/Nahuel-Maximiliano-Bustos",
-    linkedin_url: "https://www.linkedin.com/in/nahuel-maximiliano-bustos-b5b977288/",
+    linkedin_url: "https://www.linkedin.com/in/nahuel-maximiliano-bustos-b5b977288",
     email: "programandoconnahu@gmail.com"
   };
+
+  const heroData = {
+    ...defaultHero,
+    ...(content.hero?.data && typeof content.hero.data === 'object' ? content.hero.data : {})
+  };
+
+  const isSectionVisible = (key) => content[key]?.is_active !== false;
 
   return (
     <div className="w-full relative text-white bg-[#030014]">
@@ -55,6 +62,7 @@ export default function Home() {
       </div>
 
       {/* Hero Section */}
+      {isSectionVisible('hero') && (
       <section className="relative min-h-screen flex items-center justify-center overflow-hidden">
         <div className="container mx-auto px-6 relative z-10 flex flex-col md:flex-row items-center justify-center mt-20 gap-8">
           
@@ -146,16 +154,17 @@ export default function Home() {
 
         </div>
       </section>
+      )}
 
       {/* Dynamic Modular Sections */}
-      {content.about?.is_active && <About />}
-      {content.education?.is_active && <Education />}
-      {content.tech_stack?.is_active && <TechStack />}
-      {content.projects?.is_active && <Projects />}
-      {content.contact?.is_active && <Contact />}
+      {isSectionVisible('about') && <About />}
+      {isSectionVisible('education') && <Education />}
+      {isSectionVisible('tech_stack') && <TechStack />}
+      {isSectionVisible('projects') && <Projects />}
+      {isSectionVisible('contact') && <Contact />}
 
       <WhatsAppButton />
-      {content.footer?.is_active && <Footer />}
+      {isSectionVisible('footer') && <Footer />}
     </div>
   );
 }

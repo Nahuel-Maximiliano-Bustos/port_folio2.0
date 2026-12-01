@@ -3,15 +3,15 @@ self.addEventListener('push', function(event) {
     if (event.data) {
         try {
             data = event.data.json();
-        } catch (e) {
+        } catch {
             data = { title: 'Notificación', body: event.data.text() };
         }
     }
 
     const options = {
         body: data.body || 'Tienes una nueva notificación en el panel de administrador.',
-        icon: '/vite.svg', // Idealmente cambiar por tu logo.jpeg
-        badge: '/vite.svg',
+        icon: '/logo.jpeg',
+        badge: '/logo.jpeg',
         data: {
             url: data.url || '/admin'
         },

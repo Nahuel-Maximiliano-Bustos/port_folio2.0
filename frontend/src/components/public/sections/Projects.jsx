@@ -37,7 +37,9 @@ const TiltCard = ({ project, index }) => {
   };
 
   // The DB stores tags as comma separated string
-  const tagsList = project.tags ? project.tags.split(',').map(t => t.trim()) : [];
+  const tagsList = project.tags
+    ? project.tags.split(',').map(t => t.trim()).filter(Boolean)
+    : [];
   // Generate random glow colors if missing
   const glowColors = ["from-neon-blue to-neon-purple", "from-neon-green to-neon-blue", "from-neon-purple to-neon-green"];
   const glowColor = glowColors[project.id % glowColors.length];
@@ -52,7 +54,7 @@ const TiltCard = ({ project, index }) => {
         rotateX,
         transformStyle: "preserve-3d",
       }}
-      className="relative w-full h-full cursor-pointer group perspective-1000"
+      className="relative w-full h-full cursor-pointer group [perspective:1000px]"
     >
       <div 
         className={`absolute inset-0 rounded-3xl bg-gradient-to-br ${glowColor} opacity-0 group-hover:opacity-20 blur-xl transition-opacity duration-500`}
@@ -78,8 +80,8 @@ const TiltCard = ({ project, index }) => {
         
         <div className="flex-1 z-10" style={{ transform: "translateZ(50px)" }}>
           <div className="flex gap-2 mb-6 flex-wrap">
-            {tagsList.map(tag => (
-              <span key={tag} className="text-[10px] uppercase tracking-widest px-3 py-1 rounded-full border border-white/20 text-gray-300 backdrop-blur-md">
+            {tagsList.map((tag, tagIdx) => (
+              <span key={`${tag}-${tagIdx}`} className="text-[10px] uppercase tracking-widest px-3 py-1 rounded-full border border-white/20 text-gray-300 backdrop-blur-md">
                 {tag}
               </span>
             ))}
@@ -110,11 +112,12 @@ const TiltCard = ({ project, index }) => {
 
 export default function Projects() {
   const { content, projects } = usePortfolio();
-  
-  const projectsData = content.projects?.data || {
-    title: "Casos de",
-    title_highlight: "Éxito",
-    description: "Sistemas de misión crítica y aplicaciones de alto rendimiento diseñadas desde cero."
+
+  const rawProjectsData = content.projects?.data && typeof content.projects.data === 'object' ? content.projects.data : {};
+  const projectsData = {
+    title: rawProjectsData.title || "Casos de",
+    title_highlight: rawProjectsData.title_highlight || "Éxito",
+    description: rawProjectsData.description || "Sistemas de misión crítica y aplicaciones de alto rendimiento diseñadas desde cero."
   };
 
   return (
@@ -152,7 +155,7 @@ export default function Projects() {
                 initial={{ opacity: 0, y: 50 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
-                transition={{ delay: index * 0.2, duration: 0.8 }}
+                transition={{ delay: Math.min(index * 0.08, 0.4), duration: 0.6 }}
                 className="h-[450px]"
               >
                 <TiltCard project={project} index={index} />

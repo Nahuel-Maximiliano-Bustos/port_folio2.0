@@ -8,6 +8,7 @@ import Inbox from './pages/admin/Inbox';
 import ProjectsCMS from './pages/admin/ProjectsCMS';
 import ContentEditor from './pages/admin/ContentEditor';
 import Settings from './pages/admin/Settings';
+import NotFound from './pages/public/NotFound';
 import PageTracker from './components/PageTracker';
 import { PortfolioProvider } from './context/PortfolioContext';
 
@@ -33,6 +34,9 @@ function App() {
         
         {/* Login is separate from AdminLayout to avoid sidebar/header */}
         <Route path="/login" element={<Login />} />
+
+        {/* 404 Catch-all */}
+        <Route path="*" element={<NotFound />} />
       </Routes>
       </Router>
     </PortfolioProvider>
