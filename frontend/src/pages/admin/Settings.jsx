@@ -164,15 +164,15 @@ export default function Settings() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-8">
-      <header className="mb-8">
-        <h1 className="text-3xl font-bold tracking-wider">CONFIGURACIÓN <span className="text-neon-blue">SISTEMA</span></h1>
-        <p className="text-gray-400 mt-2">Administra tus preferencias de notificaciones y cuenta.</p>
+    <div className="max-w-4xl mx-auto space-y-6 sm:space-y-8 pb-8">
+      <header className="mb-4 sm:mb-8">
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-wider">CONFIGURACIÓN <span className="text-neon-blue">SISTEMA</span></h1>
+        <p className="text-sm sm:text-base text-gray-400 mt-1 sm:mt-2">Administra tus preferencias de notificaciones y cuenta.</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8">
         {/* Notificaciones Push */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass p-8 rounded-2xl border border-white/10 relative overflow-hidden group">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass p-5 sm:p-8 rounded-2xl border border-white/10 relative overflow-hidden group">
           <div className="absolute top-0 right-0 w-32 h-32 bg-neon-blue/5 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
           
           <div className="flex items-center gap-4 mb-6">
@@ -213,7 +213,7 @@ export default function Settings() {
         </motion.div>
 
         {/* Horas de Silencio */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="glass p-8 rounded-2xl border border-white/10">
+        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="glass p-5 sm:p-8 rounded-2xl border border-white/10">
           <div className="flex items-center gap-4 mb-6">
             <div className="p-3 rounded-xl bg-neon-purple/20 text-neon-purple">
               <Clock size={24} />

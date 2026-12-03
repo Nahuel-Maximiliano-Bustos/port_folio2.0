@@ -161,23 +161,23 @@ export default function ProjectsCMS() {
   });
 
   return (
-    <div className="max-w-6xl mx-auto space-y-12 pb-24">
+    <div className="max-w-6xl mx-auto space-y-8 sm:space-y-12 pb-16 sm:pb-24">
       {/* SECTIONS CONTROL */}
       <section>
-        <header className="mb-6 flex justify-between items-end">
+        <header className="mb-5 sm:mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-3">
           <div>
-            <h2 className="text-2xl font-bold tracking-wider">GESTIÓN DE <span className="text-neon-blue">SECCIONES</span></h2>
-            <p className="text-gray-400 mt-1">Activa o desactiva las secciones públicas de tu portfolio en tiempo real.</p>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-wider">GESTIÓN DE <span className="text-neon-blue">SECCIONES</span></h2>
+            <p className="text-sm sm:text-base text-gray-400 mt-1">Activa o desactiva las secciones públicas de tu portfolio en tiempo real.</p>
           </div>
         </header>
         
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
           {allSectionEntries.map(([id, label]) => (
-            <div key={id} className="glass p-4 rounded-xl border border-white/10 flex items-center justify-between">
-              <span className="font-semibold text-gray-200">{label}</span>
+            <div key={id} className="glass p-3.5 sm:p-4 rounded-xl border border-white/10 flex items-center justify-between gap-2">
+              <span className="font-semibold text-sm sm:text-base text-gray-200 truncate">{label}</span>
               <button 
                 onClick={() => handleToggleSection(id)}
-                className={`transition-colors ${sections[id] !== false ? 'text-green-400' : 'text-red-400'}`}
+                className={`transition-colors shrink-0 ${sections[id] !== false ? 'text-green-400' : 'text-red-400'}`}
                 title={sections[id] !== false ? `Ocultar ${label}` : `Mostrar ${label}`}
               >
                 {sections[id] !== false ? <ToggleRight size={32} /> : <ToggleLeft size={32} />}
@@ -189,14 +189,14 @@ export default function ProjectsCMS() {
 
       {/* PROJECTS CONTROL */}
       <section>
-        <header className="mb-6 flex justify-between items-end">
+        <header className="mb-5 sm:mb-6 flex flex-col sm:flex-row sm:justify-between sm:items-end gap-4">
           <div>
-            <h2 className="text-2xl font-bold tracking-wider">PORTFOLIO <span className="text-neon-blue">PROYECTOS</span></h2>
-            <p className="text-gray-400 mt-1">Gestiona los proyectos que se muestran en el sitio.</p>
+            <h2 className="text-xl sm:text-2xl font-bold tracking-wider">PORTFOLIO <span className="text-neon-blue">PROYECTOS</span></h2>
+            <p className="text-sm sm:text-base text-gray-400 mt-1">Gestiona los proyectos que se muestran en el sitio.</p>
           </div>
           <button 
             onClick={() => { setIsCreating(true); setEditForm({ title: '', description: '', is_active: 1 }); setIsEditing(null); }}
-            className="flex items-center gap-2 px-4 py-2 bg-neon-blue/20 text-neon-blue rounded-lg hover:bg-neon-blue/30 transition-colors border border-neon-blue/30"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2.5 sm:py-2 bg-neon-blue/20 text-neon-blue rounded-lg hover:bg-neon-blue/30 transition-colors border border-neon-blue/30 font-semibold text-sm sm:text-base"
           >
             <Plus size={20} /> Nuevo Proyecto
           </button>
@@ -204,8 +204,8 @@ export default function ProjectsCMS() {
 
         {/* Edit Form */}
         {(isEditing || isCreating) && (
-          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="glass p-6 rounded-2xl border border-neon-blue/30 mb-8 shadow-[0_0_20px_rgba(0,243,255,0.1)]">
-            <h3 className="text-xl font-bold text-white mb-4">{isCreating ? 'Nuevo Proyecto' : 'Editar Proyecto'}</h3>
+          <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="glass p-4 sm:p-6 rounded-2xl border border-neon-blue/30 mb-6 sm:mb-8 shadow-[0_0_20px_rgba(0,243,255,0.1)]">
+            <h3 className="text-lg sm:text-xl font-bold text-white mb-4">{isCreating ? 'Nuevo Proyecto' : 'Editar Proyecto'}</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1">
                 <label className="text-xs text-gray-400 uppercase tracking-wider">Título</label>

@@ -1,5 +1,5 @@
 import { Outlet, NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Inbox, FolderKanban, Settings, LogOut, PanelLeftClose, PanelLeftOpen, Eye, FileText, Bell, X, Loader2 } from 'lucide-react';
+import { LayoutDashboard, Inbox, FolderKanban, Settings, LogOut, PanelLeftClose, PanelLeftOpen, Eye, FileText, Bell, X, Loader2, Menu } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -8,6 +8,7 @@ import { API_URL } from '../config.js';
 export default function AdminLayout() {
   const navigate = useNavigate();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
@@ -105,7 +106,7 @@ export default function AdminLayout() {
 
   if (isCheckingAuth || !isAuthenticated) {
     return (
-      <div className="flex h-screen items-center justify-center bg-dark-bg text-white font-sans">
+      <div className="flex h-[100dvh] items-center justify-center bg-dark-bg text-white font-sans">
         <div className="flex items-center gap-3 text-neon-blue">
           <Loader2 size={24} className="animate-spin" />
           <span className="tracking-wider text-sm uppercase">Verificando sesión...</span>
@@ -115,9 +116,9 @@ export default function AdminLayout() {
   }
 
   return (
-    <div className="flex h-screen bg-dark-bg text-white overflow-hidden font-sans relative">
+    <div className="flex flex-col md:flex-row h-[100dvh] bg-dark-bg text-white overflow-hidden font-sans relative">
       {/* Toasts Container */}
-      <div className="absolute top-4 right-4 z-50 flex flex-col gap-2">
+      <div className="fixed top-16 md:top-4 left-4 right-4 md:left-auto md:right-4 z-50 flex flex-col gap-2 pointer-events-none">
         <AnimatePresence>
           {toasts.map(toast => (
             <motion.div
@@ -125,14 +126,14 @@ export default function AdminLayout() {
               initial={{ opacity: 0, x: 50, scale: 0.9 }}
               animate={{ opacity: 1, x: 0, scale: 1 }}
               exit={{ opacity: 0, x: 50, scale: 0.9 }}
-              className="bg-black/80 border border-neon-blue/30 p-4 rounded-xl shadow-[0_0_20px_rgba(0,243,255,0.2)] backdrop-blur-md flex items-start gap-4 min-w-[300px]"
+              className="pointer-events-auto bg-black/90 border border-neon-blue/30 p-4 rounded-xl shadow-[0_0_20px_rgba(0,243,255,0.2)] backdrop-blur-md flex items-start gap-3 sm:gap-4 w-full md:w-auto md:min-w-[300px] max-w-md ml-auto"
             >
               <div className="bg-neon-blue/20 p-2 rounded-full text-neon-blue shrink-0">
                 <Bell size={20} />
               </div>
-              <div className="flex-1">
+              <div className="flex-1 min-w-0">
                 <h4 className="font-bold text-white text-sm">{toast.title}</h4>
-                <p className="text-gray-400 text-sm mt-0.5">{toast.message}</p>
+                <p className="text-gray-400 text-sm mt-0.5 break-words">{toast.message}</p>
               </div>
               <button onClick={() => removeToast(toast.id)} className="text-gray-500 hover:text-white transition-colors shrink-0">
                 <X size={16} />
@@ -142,18 +143,117 @@ export default function AdminLayout() {
         </AnimatePresence>
       </div>
 
-      {/* Sidebar */}
+      {/* Mobile Top Bar */}
+      <header className="md:hidden h-14 bg-[#0a0a0a] border-b border-white/10 px-4 flex items-center justify-between shrink-0 z-30">
+        <button
+          onClick={() => setIsMobileMenuOpen(true)}
+          className="p-2 -ml-2 text-gray-300 hover:text-white rounded-lg hover:bg-white/5 transition-colors"
+          aria-label="Abrir menú de navegación"
+        >
+          <Menu size={22} />
+        </button>
+        <h1 className="font-black text-base tracking-wider text-neon-blue">ADMIN PANEL</h1>
+        <a
+          href="/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="p-2 -mr-2 text-gray-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors"
+          title="Ver Sitio Vivo"
+          aria-label="Ver Sitio Vivo"
+        >
+          <Eye size={20} />
+        </a>
+      </header>
+
+      {/* Mobile Drawer Backdrop & Sidebar */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 md:hidden"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 320, damping: 32 }}
+              className="fixed inset-y-0 left-0 w-72 max-w-[82vw] bg-[#0a0a0a] border-r border-white/10 flex flex-col z-50 md:hidden shadow-2xl"
+            >
+              <div className="h-14 flex items-center justify-between px-5 border-b border-white/10 shrink-0">
+                <h1 className="font-black text-lg tracking-wider text-neon-blue">ADMIN PANEL</h1>
+                <button
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="p-1.5 text-gray-400 hover:text-white rounded-lg hover:bg-white/5 transition-colors"
+                  aria-label="Cerrar menú"
+                >
+                  <X size={22} />
+                </button>
+              </div>
+
+              <nav className="flex-1 overflow-y-auto py-4 px-3 space-y-1.5 custom-scrollbar">
+                {navItems.map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/admin'}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3.5 px-4 py-3 rounded-lg transition-all duration-200 ${
+                        isActive
+                          ? 'bg-neon-blue/10 text-neon-blue font-semibold shadow-[inset_4px_0_0_0_#00f3ff]'
+                          : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                      }`
+                    }
+                  >
+                    <item.icon size={20} />
+                    <span>{item.label}</span>
+                  </NavLink>
+                ))}
+              </nav>
+
+              <div className="p-3 border-t border-white/10 space-y-1.5 shrink-0">
+                <a
+                  href="/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="flex items-center gap-3.5 px-4 py-3 text-gray-400 hover:bg-white/5 hover:text-white rounded-lg transition-colors"
+                >
+                  <Eye size={20} />
+                  <span>Ver Sitio Vivo</span>
+                </a>
+                <button
+                  onClick={() => {
+                    setIsMobileMenuOpen(false);
+                    handleLogout();
+                  }}
+                  className="w-full flex items-center gap-3.5 px-4 py-3 text-red-400 hover:bg-red-400/10 rounded-lg transition-colors"
+                >
+                  <LogOut size={20} />
+                  <span>Cerrar Sesión</span>
+                </button>
+              </div>
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Desktop Sidebar */}
       <aside 
-        className={`${isCollapsed ? 'w-20' : 'w-64'} transition-all duration-300 bg-[#0a0a0a] border-r border-white/10 flex flex-col z-40`}
+        className={`hidden md:flex ${isCollapsed ? 'w-20' : 'w-64'} transition-all duration-300 bg-[#0a0a0a] border-r border-white/10 flex-col z-40 shrink-0`}
       >
         <div className="h-20 flex items-center justify-between px-6 border-b border-white/10 shrink-0">
           {!isCollapsed && <h1 className="font-black text-xl tracking-wider text-neon-blue">ADMIN PANEL</h1>}
-          <button onClick={() => setIsCollapsed(!isCollapsed)} className="text-gray-400 hover:text-white transition-colors">
+          <button onClick={() => setIsCollapsed(!isCollapsed)} className="text-gray-400 hover:text-white transition-colors" aria-label="Alternar barra lateral">
             {isCollapsed ? <PanelLeftOpen size={24} className="mx-auto" /> : <PanelLeftClose size={24} />}
           </button>
         </div>
 
-        <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-2">
+        <nav className="flex-1 overflow-y-auto py-6 px-4 space-y-2 custom-scrollbar">
           {navItems.map((item) => (
             <NavLink
               key={item.to}
@@ -197,8 +297,8 @@ export default function AdminLayout() {
       </aside>
 
       {/* Main Content Area */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden bg-black/40 relative z-0">
-        <div className="flex-1 overflow-y-auto p-8 custom-scrollbar relative">
+      <main className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden bg-black/40 relative z-0">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 custom-scrollbar relative">
           <Outlet context={{ socket }} />
         </div>
       </main>

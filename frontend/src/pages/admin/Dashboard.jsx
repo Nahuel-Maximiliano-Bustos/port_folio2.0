@@ -63,25 +63,25 @@ export default function Dashboard() {
   }, [navigate]);
 
   return (
-    <div className="space-y-8 relative max-w-6xl mx-auto">
+    <div className="space-y-6 sm:space-y-8 relative max-w-6xl mx-auto pb-8">
       <header>
-        <h1 className="text-3xl font-bold tracking-wider">MÉTRICAS <span className="text-neon-blue">Y TRÁFICO</span></h1>
-        <p className="text-gray-400 mt-2">Visión general del rendimiento de tu portfolio</p>
+        <h1 className="text-2xl sm:text-3xl font-bold tracking-wider">MÉTRICAS <span className="text-neon-blue">Y TRÁFICO</span></h1>
+        <p className="text-sm sm:text-base text-gray-400 mt-1 sm:mt-2">Visión general del rendimiento de tu portfolio</p>
       </header>
 
       {/* Top Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         <motion.div 
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="glass p-6 rounded-2xl border border-white/10 flex items-center gap-6"
+          className="glass p-5 sm:p-6 rounded-2xl border border-white/10 flex items-center gap-4 sm:gap-6"
         >
-          <div className="w-16 h-16 rounded-full bg-neon-blue/10 flex items-center justify-center border border-neon-blue/30">
-            <Users size={32} className="text-neon-blue" />
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-neon-blue/10 flex items-center justify-center border border-neon-blue/30 shrink-0">
+            <Users size={26} className="text-neon-blue sm:w-8 sm:h-8" />
           </div>
-          <div>
-            <div className="text-sm text-gray-400 font-semibold tracking-widest uppercase mb-1">Visitas Totales</div>
-            <div className="text-4xl font-black text-white">{metrics.totalVisits}</div>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm text-gray-400 font-semibold tracking-widest uppercase mb-1">Visitas Totales</div>
+            <div className="text-3xl sm:text-4xl font-black text-white">{metrics.totalVisits}</div>
           </div>
         </motion.div>
 
@@ -89,23 +89,23 @@ export default function Dashboard() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1 }}
-          className="glass p-6 rounded-2xl border border-white/10 flex items-center gap-6"
+          className="glass p-5 sm:p-6 rounded-2xl border border-white/10 flex items-center gap-4 sm:gap-6"
         >
-          <div className="w-16 h-16 rounded-full bg-neon-purple/10 flex items-center justify-center border border-neon-purple/30">
-            <Activity size={32} className="text-neon-purple" />
+          <div className="w-12 h-12 sm:w-16 sm:h-16 rounded-full bg-neon-purple/10 flex items-center justify-center border border-neon-purple/30 shrink-0">
+            <Activity size={26} className="text-neon-purple sm:w-8 sm:h-8" />
           </div>
-          <div>
-            <div className="text-sm text-gray-400 font-semibold tracking-widest uppercase mb-1">Estado del Sitio</div>
+          <div className="min-w-0">
+            <div className="text-xs sm:text-sm text-gray-400 font-semibold tracking-widest uppercase mb-1">Estado del Sitio</div>
             {siteStatus === 'online' ? (
-              <div className="text-2xl font-black text-green-400 flex items-center gap-2">
+              <div className="text-xl sm:text-2xl font-black text-green-400 flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-green-400 animate-pulse"></span> Online
               </div>
             ) : siteStatus === 'offline' ? (
-              <div className="text-2xl font-black text-red-400 flex items-center gap-2">
+              <div className="text-xl sm:text-2xl font-black text-red-400 flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-red-400"></span> Offline
               </div>
             ) : (
-              <div className="text-2xl font-black text-gray-400 flex items-center gap-2">
+              <div className="text-xl sm:text-2xl font-black text-gray-400 flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-gray-400 animate-pulse"></span> Verificando...
               </div>
             )}
@@ -118,21 +118,21 @@ export default function Dashboard() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
-        className="glass p-8 rounded-2xl border border-white/10"
+        className="glass p-4 sm:p-8 rounded-2xl border border-white/10"
       >
-        <h3 className="text-lg font-bold text-white mb-8">Tráfico de los últimos 30 días</h3>
+        <h3 className="text-base sm:text-lg font-bold text-white mb-5 sm:mb-8">Tráfico de los últimos 30 días</h3>
         
-        <div className="h-96 w-full">
+        <div className="h-64 sm:h-80 md:h-96 w-full">
           {isLoading ? (
             <div className="w-full h-full flex items-center justify-center text-gray-500">Cargando métricas...</div>
           ) : metrics.history.length === 0 ? (
             <div className="w-full h-full flex items-center justify-center text-gray-500">No hay suficientes datos de tráfico aún.</div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={metrics.history}>
+              <BarChart data={metrics.history} margin={{ top: 5, right: 8, left: -16, bottom: 5 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#333" vertical={false} />
-                <XAxis dataKey="name" stroke="#888" tick={{ fill: '#888' }} axisLine={false} tickLine={false} />
-                <YAxis stroke="#888" tick={{ fill: '#888' }} axisLine={false} tickLine={false} />
+                <XAxis dataKey="name" stroke="#888" tick={{ fill: '#888', fontSize: 11 }} axisLine={false} tickLine={false} interval="preserveStartEnd" />
+                <YAxis stroke="#888" tick={{ fill: '#888', fontSize: 11 }} axisLine={false} tickLine={false} />
                 <Tooltip 
                   contentStyle={{ backgroundColor: '#111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}
                   itemStyle={{ color: '#00f3ff' }}

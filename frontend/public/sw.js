@@ -10,8 +10,8 @@ self.addEventListener('push', function(event) {
 
     const options = {
         body: data.body || 'Tienes una nueva notificación en el panel de administrador.',
-        icon: '/logo.jpeg',
-        badge: '/logo.jpeg',
+        icon: '/icon-192.png',
+        badge: '/icon-192.png',
         data: {
             url: data.url || '/admin'
         },

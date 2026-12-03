@@ -55,7 +55,7 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen bg-dark-bg flex items-center justify-center p-6 relative overflow-hidden">
+    <div className="min-h-[100dvh] bg-dark-bg flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
       {/* Background Elements */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-neon-purple/10 rounded-full blur-[150px] mix-blend-screen pointer-events-none"></div>
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-neon-blue/10 rounded-full blur-[150px] mix-blend-screen pointer-events-none"></div>
@@ -63,7 +63,7 @@ export default function Login() {
       <motion.div 
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="glass-panel p-8 rounded-2xl w-full max-w-md relative z-10 border border-white/10"
+        className="glass-panel p-6 sm:p-8 rounded-2xl w-full max-w-md relative z-10 border border-white/10"
       >
         <div className="flex justify-center mb-8">
           <div className="p-4 bg-white/5 rounded-full border border-neon-purple/30">

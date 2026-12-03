@@ -158,15 +158,16 @@ export default function Inbox() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-[#0a0a0a] rounded-2xl border border-white/10 overflow-hidden shadow-2xl relative">
+    <div className="flex flex-col h-full min-h-[calc(100dvh-6rem)] md:min-h-0 bg-[#0a0a0a] rounded-2xl border border-white/10 overflow-hidden shadow-2xl relative">
       {/* Top Toolbar */}
-      <div className="h-16 border-b border-white/10 bg-white/5 flex items-center justify-between px-6 shrink-0">
-        <div className="flex items-center gap-4">
+      <div className="min-h-[3.5rem] sm:h-16 border-b border-white/10 bg-white/5 flex flex-wrap items-center justify-between gap-2 px-3 sm:px-6 py-2 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-4">
           <input 
             type="checkbox" 
             className="w-4 h-4 rounded border-gray-600 bg-transparent text-neon-blue focus:ring-neon-blue focus:ring-offset-gray-900 cursor-pointer"
             checked={selectedLeads.length > 0 && selectedLeads.length === filteredLeads.length}
             onChange={selectAll}
+            aria-label="Seleccionar todos"
           />
           <button onClick={handleRefresh} className="p-2 text-gray-400 hover:text-white rounded-full hover:bg-white/10 transition-colors" title="Actualizar">
             <RefreshCw size={18} className={isLoading ? "animate-spin" : ""} />
@@ -178,7 +179,7 @@ export default function Inbox() {
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -10 }}
-                className="flex items-center gap-2 border-l border-white/10 pl-4"
+                className="flex items-center gap-1 sm:gap-2 border-l border-white/10 pl-2 sm:pl-4"
               >
                 {filter !== 'Trash' && (
                   <>
@@ -203,47 +204,47 @@ export default function Inbox() {
           </AnimatePresence>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-4 ml-auto">
           {filter === 'Trash' && (
-            <button onClick={emptyTrash} className="px-4 py-1.5 text-sm font-bold bg-red-500/20 text-red-400 hover:bg-red-500/30 rounded-lg transition-colors border border-red-500/30">
+            <button onClick={emptyTrash} className="px-3 py-1.5 text-xs sm:text-sm font-bold bg-red-500/20 text-red-400 hover:bg-red-500/30 rounded-lg transition-colors border border-red-500/30">
               Vaciar Papelera
             </button>
           )}
-          <span className="text-sm text-gray-400 font-medium">{filteredLeads.length} mensajes</span>
+          <span className="text-xs sm:text-sm text-gray-400 font-medium">{filteredLeads.length} mensajes</span>
         </div>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar Categories */}
-        <div className="w-48 md:w-56 border-r border-white/10 bg-black/20 p-4 shrink-0 flex flex-col gap-2 overflow-y-auto custom-scrollbar">
+      <div className="flex flex-col md:flex-row flex-1 overflow-hidden min-h-0">
+        {/* Sidebar Categories (horizontal scrollable tabs on mobile, vertical sidebar on md+) */}
+        <div className="w-full md:w-52 lg:w-56 border-b md:border-b-0 md:border-r border-white/10 bg-black/20 p-2 sm:p-3 md:p-4 shrink-0 flex flex-row md:flex-col gap-1.5 sm:gap-2 overflow-x-auto md:overflow-y-auto custom-scrollbar">
           <button 
             onClick={() => { setFilter('Inbox'); setSelectedLeads([]); setExpandedLead(null); }}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg font-medium transition-all ${filter === 'Inbox' ? 'bg-neon-blue/20 text-neon-blue' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
+            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-2.5 rounded-lg text-sm font-medium transition-all shrink-0 whitespace-nowrap ${filter === 'Inbox' ? 'bg-neon-blue/20 text-neon-blue' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
           >
-            <InboxIcon size={18} /> Bandeja
+            <InboxIcon size={16} /> Bandeja
           </button>
           <button 
             onClick={() => { setFilter('Starred'); setSelectedLeads([]); setExpandedLead(null); }}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg font-medium transition-all ${filter === 'Starred' ? 'bg-yellow-400/20 text-yellow-400' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
+            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-2.5 rounded-lg text-sm font-medium transition-all shrink-0 whitespace-nowrap ${filter === 'Starred' ? 'bg-yellow-400/20 text-yellow-400' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
           >
-            <Star size={18} /> Destacados
+            <Star size={16} /> Destacados
           </button>
           <button 
             onClick={() => { setFilter('Archived'); setSelectedLeads([]); setExpandedLead(null); }}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg font-medium transition-all ${filter === 'Archived' ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
+            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-2.5 rounded-lg text-sm font-medium transition-all shrink-0 whitespace-nowrap ${filter === 'Archived' ? 'bg-white/20 text-white' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
           >
-            <Archive size={18} /> Archivados
+            <Archive size={16} /> Archivados
           </button>
           <button 
             onClick={() => { setFilter('Trash'); setSelectedLeads([]); setExpandedLead(null); }}
-            className={`flex items-center gap-3 px-4 py-2.5 rounded-lg font-medium transition-all ${filter === 'Trash' ? 'bg-red-500/20 text-red-400' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
+            className={`flex items-center gap-2 md:gap-3 px-3 md:px-4 py-2 md:py-2.5 rounded-lg text-sm font-medium transition-all shrink-0 whitespace-nowrap ${filter === 'Trash' ? 'bg-red-500/20 text-red-400' : 'text-gray-400 hover:bg-white/5 hover:text-gray-200'}`}
           >
-            <Trash2 size={18} /> Papelera
+            <Trash2 size={16} /> Papelera
           </button>
         </div>
 
         {/* Message List */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar bg-black/40 relative">
+        <div className="flex-1 overflow-y-auto custom-scrollbar bg-black/40 relative min-h-[240px]">
           {isLoading ? (
             <div className="absolute inset-0 flex items-center justify-center">
               <RefreshCw className="animate-spin text-neon-blue" size={32} />
@@ -260,28 +261,34 @@ export default function Inbox() {
                   {/* Row */}
                   <div 
                     onClick={() => handleLeadClick(lead)}
-                    className={`flex items-center gap-4 px-6 py-4 transition-all cursor-pointer hover:bg-white/5 group ${lead.status === 'Nuevo' ? 'bg-white/5' : ''} ${selectedLeads.includes(lead.id) ? 'bg-neon-blue/5' : ''}`}
+                    className={`flex items-start sm:items-center gap-3 sm:gap-4 px-3 sm:px-6 py-3.5 sm:py-4 transition-all cursor-pointer hover:bg-white/5 group ${lead.status === 'Nuevo' ? 'bg-white/5' : ''} ${selectedLeads.includes(lead.id) ? 'bg-neon-blue/5' : ''}`}
                   >
                     {/* Controls */}
-                    <div className="flex items-center gap-3 shrink-0">
+                    <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 pt-0.5 sm:pt-0">
                       <input 
                         type="checkbox" 
                         className="w-4 h-4 rounded border-gray-600 bg-transparent text-neon-blue focus:ring-neon-blue focus:ring-offset-gray-900 cursor-pointer"
                         checked={selectedLeads.includes(lead.id)}
                         onClick={(e) => e.stopPropagation()}
                         onChange={() => toggleSelection(lead.id)}
+                        aria-label={`Seleccionar mensaje de ${lead.full_name}`}
                       />
-                      <button onClick={(e) => { e.stopPropagation(); updateLead(lead.id, { is_starred: lead.is_starred ? 0 : 1 }); }} className="text-gray-500 hover:text-yellow-400 transition-colors">
+                      <button onClick={(e) => { e.stopPropagation(); updateLead(lead.id, { is_starred: lead.is_starred ? 0 : 1 }); }} className="text-gray-500 hover:text-yellow-400 transition-colors" aria-label="Destacar">
                         <Star size={18} className={lead.is_starred ? "fill-yellow-400 text-yellow-400" : ""} />
                       </button>
                     </div>
                     
                     {/* Content */}
-                    <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-6 min-w-0">
-                      <div className={`w-48 truncate font-medium ${lead.status === 'Nuevo' ? 'text-white' : 'text-gray-300'}`}>
-                        {lead.full_name}
+                    <div className="flex-1 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-6 min-w-0">
+                      <div className="flex items-center justify-between gap-2 sm:w-44 md:w-48 shrink-0">
+                        <span className={`truncate font-medium text-sm sm:text-base ${lead.status === 'Nuevo' ? 'text-white' : 'text-gray-300'}`}>
+                          {lead.full_name}
+                        </span>
+                        <span className="sm:hidden text-[11px] text-gray-500 font-medium shrink-0">
+                          {new Date(lead.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                        </span>
                       </div>
-                      <div className="flex-1 flex items-center gap-2 truncate text-sm">
+                      <div className="flex-1 flex items-center gap-2 truncate text-xs sm:text-sm min-w-0">
                         {lead.priority === 'Alta' && <AlertTriangle size={14} className="text-red-400 shrink-0" />}
                         <span className={`truncate ${lead.status === 'Nuevo' ? 'text-gray-200 font-medium' : 'text-gray-400'}`}>
                           {lead.subject || 'Sin asunto'} <span className="text-gray-600 mx-1">-</span> <span className="text-gray-500 font-normal">{lead.message}</span>
@@ -289,9 +296,9 @@ export default function Inbox() {
                       </div>
                     </div>
 
-                    {/* Status Badge + Date */}
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className={`hidden md:inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                    {/* Status Badge + Date (Desktop/Tablet) */}
+                    <div className="hidden sm:flex items-center gap-3 shrink-0">
+                      <span className={`hidden lg:inline-block text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                         lead.status === 'Nuevo'
                           ? 'bg-neon-blue/10 text-neon-blue border-neon-blue/30'
                           : lead.status === 'Cerrado'
@@ -300,7 +307,7 @@ export default function Inbox() {
                       }`}>
                         {lead.status || 'Nuevo'}
                       </span>
-                      <div className="w-20 text-right text-xs text-gray-500 font-medium">
+                      <div className="w-16 text-right text-xs text-gray-500 font-medium">
                         {new Date(lead.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                       </div>
                     </div>
@@ -315,18 +322,18 @@ export default function Inbox() {
                         exit={{ height: 0, opacity: 0 }}
                         className="overflow-hidden bg-black/50"
                       >
-                        <div className="p-8 ml-10 border-l-2 border-neon-blue/30 space-y-4 text-sm text-gray-300">
-                          <div className="flex flex-wrap justify-between items-start gap-4">
-                            <div>
-                              <h3 className="text-xl font-bold text-white mb-1">{lead.subject || 'Sin asunto'}</h3>
-                              <p className="text-gray-400">De: <a href={`mailto:${lead.email}`} className="text-neon-blue hover:underline">{lead.full_name} &lt;{lead.email}&gt;</a></p>
-                              {lead.phone && <p className="text-gray-400">Tel: {lead.phone}</p>}
+                        <div className="p-4 sm:p-6 md:p-8 sm:ml-6 md:ml-10 border-l-2 border-neon-blue/30 space-y-4 text-sm text-gray-300">
+                          <div className="flex flex-col sm:flex-row sm:justify-between items-start gap-3">
+                            <div className="min-w-0 w-full sm:w-auto">
+                              <h3 className="text-lg sm:text-xl font-bold text-white mb-1 break-words">{lead.subject || 'Sin asunto'}</h3>
+                              <p className="text-gray-400 break-all text-xs sm:text-sm">De: <a href={`mailto:${lead.email}`} className="text-neon-blue hover:underline">{lead.full_name} &lt;{lead.email}&gt;</a></p>
+                              {lead.phone && <p className="text-gray-400 text-xs sm:text-sm mt-0.5">Tel: {lead.phone}</p>}
                             </div>
-                            <div className="flex flex-wrap items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
                               <select
                                 value={lead.status || 'Nuevo'}
                                 onChange={(e) => updateLead(lead.id, { status: e.target.value })}
-                                className="bg-black/60 border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white focus:border-neon-blue outline-none"
+                                className="flex-1 sm:flex-none bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-neon-blue outline-none"
                                 aria-label="Estado del lead"
                               >
                                 <option value="Nuevo">Estado: Nuevo</option>
@@ -336,18 +343,18 @@ export default function Inbox() {
                               <select
                                 value={lead.priority || 'Normal'}
                                 onChange={(e) => updateLead(lead.id, { priority: e.target.value })}
-                                className="bg-black/60 border border-white/15 rounded-lg px-3 py-1.5 text-xs text-white focus:border-neon-blue outline-none"
+                                className="flex-1 sm:flex-none bg-black/60 border border-white/15 rounded-lg px-2.5 py-1.5 text-xs text-white focus:border-neon-blue outline-none"
                                 aria-label="Prioridad del lead"
                               >
                                 <option value="Baja">Prioridad: Baja</option>
                                 <option value="Normal">Prioridad: Normal</option>
                                 <option value="Alta">Prioridad: Alta</option>
                               </select>
-                              <span className="text-gray-500 text-xs">{new Date(lead.created_at).toLocaleString()}</span>
+                              <span className="text-gray-500 text-xs w-full sm:w-auto">{new Date(lead.created_at).toLocaleString()}</span>
                             </div>
                           </div>
                           
-                          <div className="mt-6 pt-6 border-t border-white/10 whitespace-pre-wrap leading-relaxed">
+                          <div className="mt-4 sm:mt-6 pt-4 sm:pt-6 border-t border-white/10 whitespace-pre-wrap break-words leading-relaxed">
                             {lead.message}
                           </div>
                         </div>
