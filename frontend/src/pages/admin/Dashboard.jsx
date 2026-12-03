@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Users, Activity } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { API_URL } from '../../config.js';
+import { API_URL, getAdminLoginPath } from '../../config.js';
 
 const formatLocalDate = (isoDate) => {
   if (typeof isoDate !== 'string') return '';
@@ -35,7 +35,7 @@ export default function Dashboard() {
 
         if (metricsRes.status === 401) {
           localStorage.removeItem('token');
-          navigate('/login', { replace: true });
+          navigate(getAdminLoginPath(), { replace: true });
           return;
         }
 

@@ -20,7 +20,7 @@ export default function Login() {
       headers: { Authorization: `Bearer ${token}` }
     })
       .then((res) => {
-        if (active && res.ok) navigate('/admin', { replace: true });
+        if (active && res.ok) navigate('/admin/', { replace: true });
       })
       .catch(() => {});
     return () => { active = false; };
@@ -43,7 +43,7 @@ export default function Login() {
 
       if (res.ok && data.token) {
         localStorage.setItem('token', data.token);
-        navigate('/admin', { replace: true });
+        navigate('/admin/', { replace: true });
       } else {
         setError(data.error || 'Credenciales inválidas');
       }

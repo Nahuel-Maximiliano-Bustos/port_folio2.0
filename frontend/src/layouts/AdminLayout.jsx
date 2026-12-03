@@ -3,7 +3,7 @@ import { LayoutDashboard, Inbox, FolderKanban, Settings, LogOut, PanelLeftClose,
 import { useState, useEffect, useRef } from 'react';
 import { io } from 'socket.io-client';
 import { motion, AnimatePresence } from 'framer-motion';
-import { API_URL } from '../config.js';
+import { API_URL, getAdminLoginPath } from '../config.js';
 
 export default function AdminLayout() {
   const navigate = useNavigate();
@@ -21,7 +21,7 @@ export default function AdminLayout() {
     const token = localStorage.getItem('token');
 
     if (!token) {
-      navigate('/login', { replace: true });
+      navigate(getAdminLoginPath(), { replace: true });
       return () => { active = false; };
     }
 
@@ -35,12 +35,12 @@ export default function AdminLayout() {
           setIsAuthenticated(true);
         } else {
           localStorage.removeItem('token');
-          navigate('/login', { replace: true });
+          navigate(getAdminLoginPath(), { replace: true });
         }
       } catch {
         if (!active) return;
         localStorage.removeItem('token');
-        navigate('/login', { replace: true });
+        navigate(getAdminLoginPath(), { replace: true });
       } finally {
         if (active) setIsCheckingAuth(false);
       }
@@ -89,7 +89,7 @@ export default function AdminLayout() {
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    navigate('/login', { replace: true });
+    navigate(getAdminLoginPath(), { replace: true });
   };
 
   const removeToast = (id) => {

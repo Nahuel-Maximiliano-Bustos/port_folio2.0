@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { Star, Trash2, Archive, Inbox as InboxIcon, AlertTriangle, RefreshCw, MailOpen } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { API_URL } from '../../config.js';
+import { API_URL, getAdminLoginPath } from '../../config.js';
 
 export default function Inbox() {
   const navigate = useNavigate();
@@ -18,7 +18,7 @@ export default function Inbox() {
   const handleUnauthorized = useCallback((res) => {
     if (res.status === 401) {
       localStorage.removeItem('token');
-      navigate('/login', { replace: true });
+      navigate(getAdminLoginPath(), { replace: true });
       return true;
     }
     return false;

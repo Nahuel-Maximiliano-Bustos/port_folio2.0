@@ -1,7 +1,8 @@
 {
+  "id": "/",
   "name": "Nahuel Maximiliano Bustos | Portfolio",
   "short_name": "Nahuel Bustos",
-  "description": "Portfolio y panel de administración de Nahuel Maximiliano Bustos.",
+  "description": "Portfolio profesional de Nahuel Maximiliano Bustos.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

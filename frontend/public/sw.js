@@ -1,3 +1,11 @@
+self.addEventListener('install', () => {
+    self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+    event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener('push', function(event) {
     let data = {};
     if (event.data) {
@@ -10,16 +18,16 @@ self.addEventListener('push', function(event) {
 
     const options = {
         body: data.body || 'Tienes una nueva notificación en el panel de administrador.',
-        icon: '/icon-192.png',
-        badge: '/icon-192.png',
+        icon: '/admin-icon-192.png',
+        badge: '/admin-icon-192.png',
         data: {
-            url: data.url || '/admin'
+            url: data.url || '/admin/inbox'
         },
         vibrate: [200, 100, 200, 100, 200, 100, 200]
     };
 
     event.waitUntil(
-        self.registration.showNotification(data.title || 'Portfolio Admin', options)
+        self.registration.showNotification(data.title || 'Panel de Administración', options)
     );
 });
 

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit2, Trash2, Save, ToggleLeft, ToggleRight, Eye, EyeOff } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { API_URL } from '../../config.js';
+import { API_URL, getAdminLoginPath } from '../../config.js';
 
 const SUPPORTED_SECTIONS = {
   hero: 'Hero',
@@ -25,7 +25,7 @@ export default function ProjectsCMS() {
   const handleFetchError = useCallback((res) => {
     if (res.status === 401) {
       localStorage.removeItem('token');
-      navigate('/login', { replace: true });
+      navigate(getAdminLoginPath(), { replace: true });
       return true;
     }
     return false;

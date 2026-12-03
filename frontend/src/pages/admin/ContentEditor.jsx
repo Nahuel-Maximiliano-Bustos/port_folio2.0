@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Save, AlertCircle, CheckCircle, Code } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { API_URL } from '../../config.js';
+import { API_URL, getAdminLoginPath } from '../../config.js';
 
 const BASE_TABS = [
   { id: 'hero', label: 'Hero' },
@@ -79,7 +79,7 @@ export default function ContentEditor() {
 
       if (res.status === 401) {
         localStorage.removeItem('token');
-        navigate('/login', { replace: true });
+        navigate(getAdminLoginPath(), { replace: true });
         return;
       }
 

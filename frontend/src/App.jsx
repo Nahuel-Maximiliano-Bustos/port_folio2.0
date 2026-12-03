@@ -10,18 +10,23 @@ import ContentEditor from './pages/admin/ContentEditor';
 import Settings from './pages/admin/Settings';
 import NotFound from './pages/public/NotFound';
 import PageTracker from './components/PageTracker';
+import PwaHeadManager from './components/PwaHeadManager';
 import { PortfolioProvider } from './context/PortfolioContext';
 
 function App() {
   return (
     <PortfolioProvider>
       <Router>
+        <PwaHeadManager />
         <PageTracker />
         <Routes>
         {/* Public Routes */}
         <Route path="/" element={<PublicLayout />}>
           <Route index element={<Home />} />
         </Route>
+
+        {/* Standalone-scoped login alias (keeps Admin PWA inside /admin/ scope) */}
+        <Route path="/admin/login" element={<Login />} />
 
         {/* Admin Routes */}
         <Route path="/admin" element={<AdminLayout />}>

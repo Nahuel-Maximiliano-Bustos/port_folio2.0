@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, BellOff, Clock, Save, CheckCircle, AlertCircle } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { API_URL } from '../../config.js';
+import { API_URL, getAdminLoginPath } from '../../config.js';
 
 const urlBase64ToUint8Array = (base64String) => {
   const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
@@ -26,7 +26,7 @@ export default function Settings() {
   const handleUnauthorized = useCallback((res) => {
     if (res.status === 401) {
       localStorage.removeItem('token');
-      navigate('/login', { replace: true });
+      navigate(getAdminLoginPath(), { replace: true });
       return true;
     }
     return false;
