@@ -5,4 +5,4 @@ Disallow: /admin/
 Disallow: /login
 Disallow: /api/
 
-Sitemap: https://port-folio2-0.onrender.com/sitemap.xml
+Sitemap: https://nahuel-m-bustos.onrender.com/sitemap.xml

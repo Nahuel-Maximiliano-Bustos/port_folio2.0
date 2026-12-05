@@ -43,7 +43,7 @@ const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 
-const SITE_URL = (process.env.SITE_URL || 'https://port-folio2-0.onrender.com').replace(/\/+$/, '');
+const SITE_URL = (process.env.SITE_URL || 'https://nahuel-m-bustos.onrender.com').replace(/\/+$/, '');
 
 // Security headers middleware
 app.use((req, res, next) => {
@@ -252,8 +252,8 @@ const buildNoscriptFallback = (snapshot) => {
 const applyPublicSeoHtml = (html, snapshot) => {
     let out = html;
 
-    if (SITE_URL !== 'https://port-folio2-0.onrender.com') {
-        out = out.replaceAll('https://port-folio2-0.onrender.com', SITE_URL);
+    if (SITE_URL !== 'https://nahuel-m-bustos.onrender.com') {
+        out = out.replaceAll('https://nahuel-m-bustos.onrender.com', SITE_URL);
     }
 
     if (process.env.GOOGLE_SITE_VERIFICATION) {
