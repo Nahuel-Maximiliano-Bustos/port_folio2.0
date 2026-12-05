@@ -8,6 +8,7 @@ const ADMIN_PWA_META = {
   icon512: '/admin-icon-512.png',
   appleTitle: 'Admin',
   docTitle: 'Panel de Administración | Nahuel M. Bustos',
+  robots: 'noindex, nofollow',
 };
 
 const PUBLIC_PWA_META = {
@@ -16,7 +17,14 @@ const PUBLIC_PWA_META = {
   icon192: '/icon-192.png',
   icon512: '/icon-512.png',
   appleTitle: 'Nahuel Bustos',
-  docTitle: 'Nahuel M. Bustos',
+  docTitle: 'Nahuel Maximiliano Bustos | Desarrollo Web, Diseño Gráfico y Análisis de Datos en Córdoba',
+  robots: 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
+};
+
+const NOT_FOUND_META = {
+  ...PUBLIC_PWA_META,
+  docTitle: '404 — Página no encontrada | Nahuel Maximiliano Bustos',
+  robots: 'noindex, nofollow',
 };
 
 export default function PwaHeadManager() {
@@ -27,8 +35,13 @@ export default function PwaHeadManager() {
       pathname === '/admin' ||
       pathname.startsWith('/admin/') ||
       pathname === '/login';
+    const isPublicHome = pathname === '/' || pathname === '/index.html';
 
-    const meta = isAdminRoute ? ADMIN_PWA_META : PUBLIC_PWA_META;
+    const meta = isAdminRoute
+      ? ADMIN_PWA_META
+      : isPublicHome
+        ? PUBLIC_PWA_META
+        : NOT_FOUND_META;
 
     const manifestLink = document.querySelector('link[rel="manifest"]');
     if (manifestLink && manifestLink.getAttribute('href') !== meta.manifest) {
@@ -53,6 +66,11 @@ export default function PwaHeadManager() {
     const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
     if (appleTitleMeta && appleTitleMeta.getAttribute('content') !== meta.appleTitle) {
       appleTitleMeta.setAttribute('content', meta.appleTitle);
+    }
+
+    const robotsMeta = document.querySelector('meta[name="robots"]');
+    if (robotsMeta && robotsMeta.getAttribute('content') !== meta.robots) {
+      robotsMeta.setAttribute('content', meta.robots);
     }
 
     if (document.title !== meta.docTitle) {

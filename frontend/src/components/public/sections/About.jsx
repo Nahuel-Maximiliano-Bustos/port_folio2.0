@@ -148,9 +148,9 @@ export default function About() {
                   <div className="mb-6 p-4 rounded-full bg-white/5 border border-white/10 shadow-inner backdrop-blur-md">
                     <ActiveIcon size={40} className={palette.iconClass} />
                   </div>
-                  <h4 className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-500 tracking-tighter mb-4 drop-shadow-xl">
+                  <p className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white to-gray-500 tracking-tighter mb-4 drop-shadow-xl">
                     {activeStat.value}
-                  </h4>
+                  </p>
                   <p className={`text-xs md:text-sm font-bold tracking-[0.4em] uppercase ${palette.text} drop-shadow-[0_0_8px_currentColor]`}>
                     {activeStat.label}
                   </p>

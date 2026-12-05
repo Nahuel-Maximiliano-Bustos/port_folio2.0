@@ -107,7 +107,11 @@ export default function TechStack() {
                       <div className="relative glass p-6 rounded-xl border border-white/10 flex flex-col items-center justify-center gap-4 h-full hover:bg-white/5 transition-colors">
                         <img
                           src={uiData.icon}
-                          alt={skill.name}
+                          alt={`Logotipo de ${skill.name}`}
+                          width="40"
+                          height="40"
+                          loading="lazy"
+                          decoding="async"
                           className={`w-10 h-10 object-contain filter drop-shadow-[0_0_8px_rgba(255,255,255,0.2)] group-hover:scale-110 transition-transform duration-300 ${uiData.invert ? 'invert brightness-200' : ''}`}
                         />
                         <span className={`text-xs md:text-sm font-bold tracking-wider ${uiData.color} text-center`}>

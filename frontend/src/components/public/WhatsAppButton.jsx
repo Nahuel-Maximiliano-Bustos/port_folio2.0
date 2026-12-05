@@ -27,6 +27,7 @@ export default function WhatsAppButton() {
         href={whatsappUrl} 
         target="_blank" 
         rel="noopener noreferrer"
+        aria-label="Contactar por WhatsApp a Nahuel Maximiliano Bustos"
         className="relative group flex items-center justify-center"
       >
         {/* Pulsing rings */}

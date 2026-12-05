@@ -34,9 +34,17 @@ export default function Footer() {
           {footerData.copyright}
         </p>
         
+        <nav aria-label="Navegación del pie de página" className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-xs uppercase tracking-widest text-gray-500 mb-6">
+          {content.about?.is_active !== false && <a href="#sobre-mi" className="hover:text-neon-blue transition-colors">Sobre Mí</a>}
+          {content.education?.is_active !== false && <a href="#formacion" className="hover:text-neon-purple transition-colors">Formación</a>}
+          {content.tech_stack?.is_active !== false && <a href="#tecnologias" className="hover:text-neon-green transition-colors">Tecnologías</a>}
+          {content.projects?.is_active !== false && <a href="#proyectos" className="hover:text-neon-blue transition-colors">Proyectos</a>}
+          {content.contact?.is_active !== false && <a href="#contacto" className="hover:text-neon-purple transition-colors">Contacto</a>}
+        </nav>
+
         <div className="flex justify-center gap-6 text-sm font-semibold">
-          <a href={heroData.linkedin_url} target="_blank" rel="noreferrer" className="text-gray-400 hover:text-neon-blue transition-colors">LinkedIn</a>
-          <a href={heroData.github_url} target="_blank" rel="noreferrer" className="text-gray-400 hover:text-white transition-colors">GitHub</a>
+          <a href={heroData.linkedin_url} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-neon-blue transition-colors">LinkedIn</a>
+          <a href={heroData.github_url} target="_blank" rel="noopener noreferrer" className="text-gray-400 hover:text-white transition-colors">GitHub</a>
           <a href={`mailto:${heroData.email}`} className="text-gray-400 hover:text-neon-purple transition-colors">Email</a>
         </div>
       </div>

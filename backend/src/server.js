@@ -9,6 +9,7 @@ import dotenv from 'dotenv';
 import webpush from 'web-push';
 import { initDB } from './db/client.js';
 import { verifyToken } from './middlewares/auth.middleware.js';
+import { getPublicPortfolioSnapshot } from './utils/seoCache.js';
 
 // Routes imports
 import authRoutes from './routes/auth.routes.js';
@@ -39,7 +40,22 @@ const allowedOrigins = process.env.CORS_ORIGIN
     : true;
 
 const app = express();
+app.disable('x-powered-by');
 app.set('trust proxy', 1);
+
+const SITE_URL = (process.env.SITE_URL || 'https://port-folio2-0.onrender.com').replace(/\/+$/, '');
+
+// Security headers middleware
+app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+        res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+});
 
 const server = http.createServer(app);
 const io = new Server(server, {
@@ -110,8 +126,169 @@ const frontendIndex = path.join(frontendPath, 'index.html');
 const isAdminHtmlRoute = (pathname) =>
     pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/login';
 
+const isPublicKnownRoute = (pathname) => pathname === '/' || pathname === '/index.html';
+
+const escapeHtml = (value) =>
+    String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+const safeJsonForScript = (data) =>
+    JSON.stringify(data)
+        .replace(/</g, '\\u003c')
+        .replace(/>/g, '\\u003e')
+        .replace(/&/g, '\\u0026')
+        .replace(/\u2028/g, '\\u2028')
+        .replace(/\u2029/g, '\\u2029');
+
+const buildDynamicStructuredData = (snapshot) => {
+    const hero = snapshot?.content?.hero?.data || {};
+    const contactInfo = snapshot?.content?.contact?.data?.contact_info || {};
+    const techCategories = Array.isArray(snapshot?.content?.tech_stack?.data?.categories)
+        ? snapshot.content.tech_stack.data.categories
+        : [];
+    const skills = techCategories.flatMap((cat) =>
+        Array.isArray(cat?.skills) ? cat.skills.map((s) => s?.name).filter(Boolean) : []
+    );
+    const sameAs = [hero.github_url, hero.linkedin_url].filter(Boolean);
+
+    const graph = [
+        {
+            '@type': 'Person',
+            '@id': `${SITE_URL}/#person`,
+            name: 'Nahuel Maximiliano Bustos',
+            url: `${SITE_URL}/`,
+            image: `${SITE_URL}/foto_cutout.png`,
+            email: `mailto:${contactInfo.email || hero.email || 'programandoconnahu@gmail.com'}`,
+            jobTitle: 'Desarrollador Web, Diseñador Gráfico y Analista de Datos',
+            description:
+                'Desarrollo web y de aplicaciones, diseño gráfico, soluciones digitales, análisis de datos y proyectos independientes.',
+            address: {
+                '@type': 'PostalAddress',
+                addressLocality: 'Córdoba',
+                addressRegion: 'Córdoba',
+                addressCountry: 'AR'
+            },
+            sameAs: sameAs.length > 0 ? sameAs : [
+                'https://github.com/Nahuel-Maximiliano-Bustos',
+                'https://www.linkedin.com/in/nahuel-maximiliano-bustos-b5b977288'
+            ],
+            knowsAbout: Array.from(new Set([
+                'Desarrollo Web',
+                'Desarrollo de Aplicaciones',
+                'Diseño Gráfico',
+                'Soluciones Digitales',
+                'Análisis de Datos',
+                ...skills
+            ]))
+        },
+        {
+            '@type': 'WebSite',
+            '@id': `${SITE_URL}/#website`,
+            url: `${SITE_URL}/`,
+            name: 'Nahuel Maximiliano Bustos | Portfolio',
+            inLanguage: 'es-AR',
+            publisher: { '@id': `${SITE_URL}/#person` }
+        },
+        {
+            '@type': 'ProfilePage',
+            '@id': `${SITE_URL}/#profilepage`,
+            url: `${SITE_URL}/`,
+            name: 'Nahuel Maximiliano Bustos | Desarrollo Web, Diseño Gráfico y Análisis de Datos en Córdoba',
+            isPartOf: { '@id': `${SITE_URL}/#website` },
+            mainEntity: { '@id': `${SITE_URL}/#person` }
+        }
+    ];
+
+    const projects = Array.isArray(snapshot?.projects) ? snapshot.projects : [];
+    if (projects.length > 0) {
+        graph.push({
+            '@type': 'ItemList',
+            '@id': `${SITE_URL}/#projects`,
+            name: 'Proyectos de Nahuel Maximiliano Bustos',
+            numberOfItems: projects.length,
+            itemListElement: projects.map((project, idx) => ({
+                '@type': 'ListItem',
+                position: idx + 1,
+                item: {
+                    '@type': 'CreativeWork',
+                    name: project.title,
+                    ...(project.description ? { description: project.description } : {}),
+                    ...(project.live_url ? { url: project.live_url } : {}),
+                    ...(project.image_url ? { image: project.image_url } : {}),
+                    author: { '@id': `${SITE_URL}/#person` }
+                }
+            }))
+        });
+    }
+
+    return { '@context': 'https://schema.org', '@graph': graph };
+};
+
+const buildNoscriptFallback = (snapshot) => {
+    const hero = snapshot?.content?.hero?.data || {};
+    const about = snapshot?.content?.about?.data || {};
+    const contactInfo = snapshot?.content?.contact?.data?.contact_info || {};
+    const projects = Array.isArray(snapshot?.projects) ? snapshot.projects : [];
+    const paragraphs = Array.isArray(about.paragraphs) ? about.paragraphs : [];
+
+    const projectsHtml = projects
+        .map((p) => {
+            const title = escapeHtml(p.title);
+            const desc = p.description ? ` — ${escapeHtml(p.description)}` : '';
+            const link = p.live_url
+                ? ` (<a href="${escapeHtml(p.live_url)}" rel="noopener noreferrer">Ver proyecto</a>)`
+                : '';
+            return `<li><strong>${title}</strong>${desc}${link}</li>`;
+        })
+        .join('');
+
+    return `<noscript><div style="max-width:900px;margin:2rem auto;padding:1.5rem;font-family:sans-serif;color:#f3f4f6;background:#0a0a0f"><h1>Nahuel Maximiliano Bustos</h1><p>${escapeHtml(hero.subtitle || 'Desarrollo web y de aplicaciones, diseño gráfico, soluciones digitales y análisis de datos desde Córdoba, Argentina.')}</p>${paragraphs.map((p) => `<p>${escapeHtml(p)}</p>`).join('')}${projectsHtml ? `<h2>Proyectos</h2><ul>${projectsHtml}</ul>` : ''}<h2>Contacto</h2><p>Ubicación: Córdoba, Argentina · Email: ${escapeHtml(contactInfo.email || 'programandoconnahu@gmail.com')}</p></div></noscript>`;
+};
+
+const applyPublicSeoHtml = (html, snapshot) => {
+    let out = html;
+
+    if (SITE_URL !== 'https://port-folio2-0.onrender.com') {
+        out = out.replaceAll('https://port-folio2-0.onrender.com', SITE_URL);
+    }
+
+    if (process.env.GOOGLE_SITE_VERIFICATION) {
+        out = out.replace(
+            '</head>',
+            `    <meta name="google-site-verification" content="${escapeHtml(process.env.GOOGLE_SITE_VERIFICATION)}" />\n  </head>`
+        );
+    }
+
+    if (snapshot) {
+        const dynamicJsonLd = safeJsonForScript(buildDynamicStructuredData(snapshot));
+        out = out.replace(
+            /<script id="structured-data-jsonld" type="application\/ld\+json">[\s\S]*?<\/script>/,
+            `<script id="structured-data-jsonld" type="application/ld+json">${dynamicJsonLd}</script>`
+        );
+
+        const preloadScript = `<script>window.__INITIAL_PORTFOLIO__=${safeJsonForScript({
+            content: snapshot.content,
+            projects: snapshot.projects
+        })};</script>`;
+        out = out.replace('</head>', `    ${preloadScript}\n  </head>`);
+        out = out.replace('<div id="root"></div>', `<div id="root"></div>\n    ${buildNoscriptFallback(snapshot)}`);
+    }
+
+    return out;
+};
+
 const applyAdminPwaHead = (html) =>
     html
+        .replace(
+            /<meta name="robots" content="[^"]*" \/>/,
+            '<meta name="robots" content="noindex, nofollow" />'
+        )
+        .replace(/<link rel="canonical" href="[^"]*" \/>\r?\n?/, '')
+        .replace(/<script id="structured-data-jsonld" type="application\/ld\+json">[\s\S]*?<\/script>\r?\n?/, '')
         .replace(
             '<meta name="apple-mobile-web-app-title" content="Nahuel Bustos" />',
             '<meta name="apple-mobile-web-app-title" content="Admin" />'
@@ -133,36 +310,115 @@ const applyAdminPwaHead = (html) =>
             '<link rel="icon" type="image/png" sizes="512x512" href="/admin-icon-512.png" />'
         )
         .replace(
-            '<title>Nahuel M. Bustos</title>',
+            /<title>[\s\S]*?<\/title>/,
             '<title>Panel de Administración | Nahuel M. Bustos</title>'
         );
 
+const applyNotFoundHead = (html) =>
+    html
+        .replace(
+            /<meta name="robots" content="[^"]*" \/>/,
+            '<meta name="robots" content="noindex, nofollow" />'
+        )
+        .replace(/<link rel="canonical" href="[^"]*" \/>\r?\n?/, '')
+        .replace(/<script id="structured-data-jsonld" type="application\/ld\+json">[\s\S]*?<\/script>\r?\n?/, '')
+        .replace(
+            /<title>[\s\S]*?<\/title>/,
+            '<title>404 — Página no encontrada | Nahuel Maximiliano Bustos</title>'
+        );
+
+// Dynamic robots.txt & sitemap.xml
+app.get('/robots.txt', (req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(
+        [
+            'User-agent: *',
+            'Allow: /',
+            'Disallow: /admin',
+            'Disallow: /admin/',
+            'Disallow: /login',
+            'Disallow: /api/',
+            '',
+            `Sitemap: ${SITE_URL}/sitemap.xml`,
+            ''
+        ].join('\n')
+    );
+});
+
+app.get('/sitemap.xml', async (req, res) => {
+    let lastmod = new Date().toISOString().split('T')[0];
+    try {
+        const snapshot = await getPublicPortfolioSnapshot();
+        if (snapshot?.lastModified) {
+            const parsedDate = new Date(snapshot.lastModified);
+            if (!Number.isNaN(parsedDate.getTime())) {
+                lastmod = parsedDate.toISOString().split('T')[0];
+            }
+        }
+    } catch (err) {
+        console.error('Sitemap snapshot fallback:', err.message);
+    }
+
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(
+        `<?xml version="1.0" encoding="UTF-8"?>\n` +
+        `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+        `  <url>\n` +
+        `    <loc>${SITE_URL}/</loc>\n` +
+        `    <lastmod>${lastmod}</lastmod>\n` +
+        `    <changefreq>weekly</changefreq>\n` +
+        `    <priority>1.0</priority>\n` +
+        `  </url>\n` +
+        `</urlset>\n`
+    );
+});
+
 app.use(express.static(frontendPath, {
+    index: false, // Let our route handler inject SEO / initial data / Admin PWA head cleanly
     setHeaders: (res, filePath) => {
         if (filePath.endsWith('manifest.json') || filePath.endsWith('manifest-admin.json')) {
             res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
             res.setHeader('Cache-Control', 'no-cache');
         } else if (filePath.endsWith('sw.js')) {
             res.setHeader('Cache-Control', 'no-cache');
+        } else if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else if (/\.(png|jpe?g|svg|webp|ico)$/i.test(filePath)) {
+            res.setHeader('Cache-Control', 'public, max-age=604800');
         }
     }
 }));
 
-// Catch-all route for React Router (injects Admin PWA metadata for /admin* and /login)
-app.use((req, res) => {
+// SPA route handler: Public SEO + Preload for `/`, Admin PWA + noindex for `/admin*` & `/login`, real HTTP 404 for unknown routes
+app.use(async (req, res) => {
     if (!fs.existsSync(frontendIndex)) {
         return res.status(404).json({ error: 'Frontend build not found' });
     }
 
+    const html = fs.readFileSync(frontendIndex, 'utf-8');
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.type('html');
 
     if (isAdminHtmlRoute(req.path)) {
-        const html = fs.readFileSync(frontendIndex, 'utf-8');
-        res.type('html');
+        res.setHeader('X-Robots-Tag', 'noindex, nofollow, noarchive');
         return res.send(applyAdminPwaHead(html));
     }
 
-    return res.sendFile(frontendIndex);
+    if (isPublicKnownRoute(req.path)) {
+        let snapshot = null;
+        try {
+            snapshot = await getPublicPortfolioSnapshot();
+        } catch (err) {
+            console.error('Failed to preload public portfolio snapshot:', err.message);
+        }
+        return res.send(applyPublicSeoHtml(html, snapshot));
+    }
+
+    // Real HTTP 404 for unknown URLs (avoids Google Search Console Soft-404s)
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+    return res.status(404).send(applyNotFoundHead(html));
 });
 
 // Global error handler (handles malformed JSON, etc.)

@@ -67,7 +67,13 @@ const TiltCard = ({ project, index }) => {
       >
         {project.image_url && (
           <div className="absolute inset-0 z-0 opacity-50 group-hover:opacity-90 transition-opacity duration-500 rounded-3xl overflow-hidden">
-            <img src={project.image_url} alt={project.title} className="w-full h-full object-cover" />
+            <img
+              src={project.image_url}
+              alt={`Vista previa del proyecto ${project.title} — Nahuel Maximiliano Bustos`}
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover"
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/20"></div>
           </div>
         )}
@@ -95,12 +101,12 @@ const TiltCard = ({ project, index }) => {
         
         <div className="flex gap-4 items-center mt-auto z-10" style={{ transform: "translateZ(30px)" }}>
           {project.live_url && (
-            <a href={project.live_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-bold bg-white text-black px-5 py-2.5 rounded-full hover:bg-neon-blue transition-colors">
+            <a href={project.live_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-bold bg-white text-black px-5 py-2.5 rounded-full hover:bg-neon-blue transition-colors">
               Ver Demo <ExternalLink size={16} />
             </a>
           )}
           {project.repo_url && (
-            <a href={project.repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-2 text-sm font-bold border border-white/20 text-white px-5 py-2.5 rounded-full hover:bg-white/10 transition-colors">
+            <a href={project.repo_url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 text-sm font-bold border border-white/20 text-white px-5 py-2.5 rounded-full hover:bg-white/10 transition-colors">
               <Code size={16} /> Código
             </a>
           )}

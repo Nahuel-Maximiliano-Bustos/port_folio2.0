@@ -1,4 +1,5 @@
 import { db } from '../db/client.js';
+import { invalidatePortfolioCache } from '../utils/seoCache.js';
 
 // ---- SECTION VISIBILITY ----
 export const getSections = async (req, res) => {
@@ -76,6 +77,7 @@ export const updateContentSection = async (req, res) => {
             args: [section_key.trim(), jsonString]
         });
 
+        invalidatePortfolioCache();
         res.json({ success: true, section_key: section_key.trim() });
     } catch (error) {
         console.error('Error updating content section:', error);
@@ -99,6 +101,7 @@ export const toggleSection = async (req, res) => {
             args: [section_key.trim(), activeFlag]
         });
 
+        invalidatePortfolioCache();
         res.json({ success: true, section_key: section_key.trim(), is_active: Boolean(activeFlag) });
     } catch (error) {
         console.error('Error toggling section:', error);
@@ -142,6 +145,7 @@ export const createProject = async (req, res) => {
             ]
         });
 
+        invalidatePortfolioCache();
         res.status(201).json(result.rows[0]);
     } catch (error) {
         console.error('Error creating project:', error);
@@ -185,6 +189,7 @@ export const updateProject = async (req, res) => {
         });
 
         if (result.rows.length === 0) return res.status(404).json({ error: 'Project not found' });
+        invalidatePortfolioCache();
         res.json(result.rows[0]);
     } catch (error) {
         console.error('Error updating project:', error);
@@ -196,6 +201,7 @@ export const deleteProject = async (req, res) => {
     try {
         const { id } = req.params;
         await db.execute({ sql: 'DELETE FROM projects WHERE id = ?', args: [id] });
+        invalidatePortfolioCache();
         res.json({ success: true });
     } catch (error) {
         console.error('Error deleting project:', error);

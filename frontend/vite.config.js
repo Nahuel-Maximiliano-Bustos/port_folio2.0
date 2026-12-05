@@ -13,6 +13,10 @@ const adminPwaHtmlPlugin = () => ({
 
       return html
         .replace(
+          /<meta name="robots" content="[^"]*" \/>/,
+          '<meta name="robots" content="noindex, nofollow" />'
+        )
+        .replace(
           '<meta name="apple-mobile-web-app-title" content="Nahuel Bustos" />',
           '<meta name="apple-mobile-web-app-title" content="Admin" />'
         )
@@ -33,7 +37,7 @@ const adminPwaHtmlPlugin = () => ({
           '<link rel="icon" type="image/png" sizes="512x512" href="/admin-icon-512.png" />'
         )
         .replace(
-          '<title>Nahuel M. Bustos</title>',
+          /<title>[\s\S]*?<\/title>/,
           '<title>Panel de Administración | Nahuel M. Bustos</title>'
         )
     }
